@@ -5,6 +5,11 @@ __pycache__/
 .venv/
 venv/
 
+# 临时测试
+/tests/
+test_*.py
+*_test.py
+
 # KiCad：本地设置、缓存、备份、自动保存（不必入库）
 *.kicad_prl
 fp-info-cache
