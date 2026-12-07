@@ -1,8 +1,7 @@
 """Grid A* router library: obstacle grid, search and copper emission.
 
 Every entry point takes a RouterConfig; there is no module-level mutable state,
-so callers (finish_routes, the astar_router CLI, tests) can mix grid steps and
-track widths freely. Layer indices are F=0, B=1, IN2=2; a config's ``layers``
+so callers can mix grid steps and track widths freely. Layer indices are F=0, B=1, IN2=2; a config's ``layers``
 tuple decides which of them exist in a grid.
 """
 from dataclasses import dataclass
@@ -15,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pcb_common as pc
 from pcb_common import mm, pt
 from product_config import (X0, Y0, X1, Y1, MCU_CENTER, HSE_BODY, PLANE_NETS,
-                            PROTECTED_NETS, USB_REAR_GND_WINDOW, contains, inflate)
+                            PROTECTED_NETS, REAR_REFERENCE_WINDOWS, contains, inflate, pcb_net_name)
 
 import pcbnew
 
@@ -26,14 +25,8 @@ WITH_INNER = (F, B, IN2)
 
 # Never ripped up during soft-obstacle search: locked nets, planes, and the
 # two debug-critical MCU lines.
-HARD_NETS = PROTECTED_NETS + PLANE_NETS + ("NRST", "MCU_SWDIO")
+HARD_NETS = PROTECTED_NETS + PLANE_NETS + tuple(map(pcb_net_name, ('NRST', 'MCU_SWDIO')))
 MCU_CX, MCU_CY = MCU_CENTER
-
-# Grid cells whose centre falls inside these rectangles are never routable.
-# HSE: half of a 0.15 mm track so the edge of the trace stays off the body.
-HSE_TRACK_KEEPOUT = inflate(HSE_BODY, 0.075)
-# L3: window plus 0.25 mm (track half-width + clearance at the finest grid).
-L3_TRACK_KEEPOUT = inflate(USB_REAR_GND_WINDOW, 0.25)
 
 DIRS = [(1, 0, 1.0), (-1, 0, 1.0), (0, 1, 1.0), (0, -1, 1.0),
         (1, 1, 1.414), (1, -1, 1.414), (-1, 1, 1.414), (-1, -1, 1.414)]
@@ -41,9 +34,9 @@ DIRS = [(1, 0, 1.0), (-1, 0, 1.0), (0, 1, 1.0), (0, -1, 1.0),
 
 @dataclass(frozen=True)
 class RouterConfig:
+    track_w: float  # mm, from the net's routing class
     step: float = 0.25
     clearance: float = 0.16
-    track_w: float = 0.2
     layers: tuple = OUTER
     via_d: float = 0.5
     via_drill: float = 0.3
@@ -76,6 +69,9 @@ class RouterConfig:
 class Grid:
     def __init__(self, config):
         self.config = config
+        self.hse_keepout = inflate(HSE_BODY, config.track_w / 2)
+        margin = max(0.25, config.track_w / 2 + config.clearance)
+        self.l3_keepouts = [inflate(r, margin) for r in REAR_REFERENCE_WINDOWS]
         nx, ny = config.nx, config.ny
         self.blocked = {layer: [bytearray(ny) for _ in range(nx)] for layer in config.layers}
         self.via_bad = [bytearray(ny) for _ in range(nx)]
@@ -93,12 +89,11 @@ class Grid:
 
     def track_allowed(self, layer, i, j):
         if self.blocked[layer][i][j]:return False
-        if layer == F:
-            if contains(HSE_TRACK_KEEPOUT, *self.coord((i,j))):return False
+        if layer == B:
+            if contains(self.hse_keepout, *self.coord((i,j))):return False
         if layer == IN2:
-            # Protect actual L3 GND plus 0.25 mm. Through vias may cross the
-            # plane with antipads; F/B switching is distinct from routing L3.
-            if contains(L3_TRACK_KEEPOUT, *self.coord((i,j))):return False
+            # Through vias may cross the plane with antipads; L3 tracks may not.
+            if any(contains(r, *self.coord((i,j))) for r in self.l3_keepouts):return False
         return True
 
     def _disc_span(self, x, y, r):

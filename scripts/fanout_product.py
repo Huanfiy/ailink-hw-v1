@@ -17,17 +17,17 @@ from product_config import (
     CLOCK_NETS,
     HSE_BODY,
     PLANE_NETS,
-    USB_REAR_GND_WINDOW,
+    REAR_REFERENCE_WINDOWS,
     contains,
     inflate,
 )
 
 COPPER_LAYERS = (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu)
-VIA_D, DRILL, WIDTH = 0.5, 0.3, 0.2
+VIA_D, DRILL = 0.5, 0.3
 # Via centre keep-out around the crystal: body plus one via radius.
 HSE_VIA_KEEPOUT = inflate(HSE_BODY, VIA_D / 2)
 # Plane-side keep-out for +3V3 fanout vias: window plus antipad allowance.
-PLANE_HOLE_KEEPOUT = inflate(USB_REAR_GND_WINDOW, 0.4)
+PLANE_HOLE_KEEPOUT = [inflate(r, 0.4) for r in REAR_REFERENCE_WINDOWS]
 
 
 def collides(a, b, clearance):
@@ -138,14 +138,14 @@ class Geometry:
                 return False
         return True
 
-    def free_track(self, net, layer, a, b, width=WIDTH):
+    def free_track(self, net, layer, a, b, width):
         shape = pcbnew.SHAPE_SEGMENT(a, b, mm(width))
-        if layer == pcbnew.F_Cu and net != "GND" and net not in CLOCK_NETS:
+        if layer == pcbnew.B_Cu and net != "GND" and net not in CLOCK_NETS:
             if collides(shape, pc.rect_shape(HSE_BODY), 0):
                 return False
         if layer == pcbnew.In2_Cu and net != "GND":
             # .175 = plane clearance so an L3 escape never touches the GND pour.
-            if collides(shape, pc.rect_shape(USB_REAR_GND_WINDOW), 0.175):
+            if any(collides(shape, pc.rect_shape(r), 0.175) for r in REAR_REFERENCE_WINDOWS):
                 return False
         return not any(
             name != net
@@ -202,7 +202,7 @@ def on_plane(net, position):
     x, y = pc.to_mm(position.x), pc.to_mm(position.y)
     if net == "GND":
         return True
-    return not contains(PLANE_HOLE_KEEPOUT, x, y)
+    return not any(contains(r, x, y) for r in PLANE_HOLE_KEEPOUT)
 
 
 def main():
@@ -251,6 +251,7 @@ def main():
                 if not on_plane(net, end) or not geometry.free_via(net, end):
                     continue
                 start = pad.GetPosition()
+                width = pc.pad_escape_width(board, pad)
                 paths = [
                     (start, end),
                     (start, pcbnew.VECTOR2I(end.x, start.y), end),
@@ -261,7 +262,7 @@ def main():
                         path
                         for path in paths
                         if all(
-                            geometry.free_track(net, pad_layer(pad), a, b)
+                            geometry.free_track(net, pad_layer(pad), a, b, width)
                             for a, b in zip(path, path[1:])
                         )
                     ),
@@ -269,7 +270,7 @@ def main():
                 )
                 if path is None:
                     continue
-                for track in pc.add_track(board, pad.GetNet(), pad_layer(pad), path, WIDTH):
+                for track in pc.add_track(board, pad.GetNet(), pad_layer(pad), path, width):
                     geometry.add(track)
                 geometry.add(pc.add_via(board, pad.GetNet(), end, VIA_D, DRILL))
                 added += 1

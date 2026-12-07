@@ -13,7 +13,7 @@ import pcbnew
 import pcb_common as pc
 import grid_router as gr
 from fanout_product import Geometry, connected_groups
-from product_config import PLANE_NETS, POWER_WIDTH_NETS, PROTECTED_NETS
+from product_config import PLANE_NETS, PROTECTED_NETS
 
 
 def seeds(group, grid):
@@ -42,7 +42,7 @@ def join_net(board, net, step, inner=False):
     cfg = gr.RouterConfig(
         step=step,
         clearance=0.155,
-        track_w=0.2 if net in POWER_WIDTH_NETS else 0.15,
+        track_w=pc.route_width(board, net),
         layers=gr.WITH_INNER if inner else gr.OUTER,
     )
     geometry = Geometry(board)

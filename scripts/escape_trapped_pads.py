@@ -11,14 +11,14 @@ import sys
 import pcbnew
 import pcb_common as pc
 from fanout_product import Geometry, connected_groups, pad_layer
-from product_config import PLANE_NETS, PROTECTED_NETS, USB_REAR_GND_WINDOW, contains, inflate
+from product_config import PLANE_NETS, PROTECTED_NETS, REAR_REFERENCE_WINDOWS, contains, inflate
 
 # A via inside this rectangle cannot reach L3: same +0.25 mm as the grid router.
-L3_ACCESS_KEEPOUT = inflate(USB_REAR_GND_WINDOW, 0.25)
+L3_ACCESS_KEEPOUT = [inflate(r, 0.25) for r in REAR_REFERENCE_WINDOWS]
 
 
 def reaches_l3(x, y):
-    return not contains(L3_ACCESS_KEEPOUT, x, y)
+    return not any(contains(r, x, y) for r in L3_ACCESS_KEEPOUT)
 
 
 def inner_access(item):
@@ -45,6 +45,7 @@ def main():
         and not n.GetNetname().startswith("unconnected")
     ]
     for net in selected:
+        width = pc.route_width(board, net)
         groups = connected_groups(geometry, net)
         if len(groups) < 2:
             continue
@@ -97,7 +98,7 @@ def main():
                         path
                         for path in paths
                         if all(
-                            geometry.free_track(net, pad_layer(pad), a, b, 0.15)
+                            geometry.free_track(net, pad_layer(pad), a, b, width)
                             for a, b in zip(path, path[1:])
                         )
                     ),
@@ -105,7 +106,7 @@ def main():
                 )
                 if path is None:
                     continue
-                for t in pc.add_track(board, pad.GetNet(), pad_layer(pad), path, 0.15, locked=True):
+                for t in pc.add_track(board, pad.GetNet(), pad_layer(pad), path, width, locked=True):
                     geometry.add(t)
                 geometry.add(pc.add_via(board, pad.GetNet(), end, 0.5, 0.3, locked=True))
                 ref = pad.GetParentFootprint().GetReference() + "." + pad.GetNumber()

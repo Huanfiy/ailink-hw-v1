@@ -37,30 +37,41 @@ def nets(tree):
     return out
 
 
-def components(tree, root_uuid):
-    """ref -> {footprint, value, dnp, exclude_bom, properties, path}."""
+def components(tree):
+    """Component data and the native F8 footprint link, keyed by reference."""
     comps = {}
     for comp in sexp.find_all(sexp.find(tree, "components"), "comp"):
         properties = {_value(p, 'name'): _value(p, 'value')
                       for p in sexp.find_all(comp, "property")}
-        stamps = sexp.find_all(comp, 'tstamps')
+        sheet = sexp.find(comp, 'sheetpath') or []
+        # F8 appends the first symbol UUID to the exported sheet-instance path.
+        # A top-level sheet exports '/' even in a multi-root project.
+        sheet_path = _value(sheet, 'tstamps').rstrip('/')
+        symbol_uuid = _value(comp, 'tstamps')
+        if not symbol_uuid:
+            raise ValueError(f"Missing symbol UUID for {_value(comp, 'ref')}")
+        units = [(_value(u, 'name'),
+                  [_value(pin, 'num') for pin in sexp.find_all(sexp.find(u, 'pins'), 'pin')])
+                 for u in sexp.find_all(sexp.find(comp, 'units') or [], 'unit')]
         comps[_value(comp, "ref")] = {
             "footprint": _value(comp, "footprint"),
             "value": _value(comp, "value"),
             "dnp": 'dnp' in properties,
             "exclude_bom": 'exclude_from_bom' in properties,
+            "exclude_pos": 'exclude_from_pos_files' in properties,
             "properties": {k: v for k, v in properties.items() if k in ('MPN', 'Spec')},
-            "path": '/' + root_uuid + '/' + str(stamps[0][1]) if stamps else '',
+            "sheetfile": properties.get('Sheetfile', ''),
+            "sheetname": _value(sheet, 'names') or properties.get('Sheetname', ''),
+            "filters": properties.get('ki_fp_filters', ''), "units": units,
+            "duplicate_jumpers": _value(comp, 'duplicate_pin_numbers_are_jumpers') == '1',
+            "jumper_groups": [[p[1] for p in sexp.find_all(group, 'pin')]
+                              for group in sexp.find_all(sexp.find(comp, 'jumper_pin_groups') or [], 'group')],
+            "path": f'{sheet_path}/{symbol_uuid}',
         }
     return comps
-
-
-def schematic_uuid(sch_path):
-    with open(sch_path) as handle:
-        return str(sexp.find_all(sexp.parse(handle.read()), 'uuid')[0][1])
 
 
 def load(sch_path):
     """Return (components, nets) for a schematic; see components() and nets()."""
     tree = export(sch_path)
-    return components(tree, schematic_uuid(sch_path)), nets(tree)
+    return components(tree), nets(tree)

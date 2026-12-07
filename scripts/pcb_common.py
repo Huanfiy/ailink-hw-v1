@@ -4,6 +4,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import netlist
+from sexp import Sym, dumps, parse
 
 import pcbnew
 
@@ -15,11 +16,27 @@ FP_DIR = "/usr/share/kicad/footprints"
 
 
 def mm(v):
-    return pcbnew.FromMM(v)
+    return round(v * 1_000_000)  # nearest nm, including decimal pad-centre coordinates
 
 
 def to_mm(v):
     return pcbnew.ToMM(v)
+
+
+def route_width(board, netname):
+    """Preferred track width in mm, from the project's effective netclass."""
+    return to_mm(board.FindNet(netname).GetNetClassSlow().GetTrackWidth())
+
+
+def pad_escape_width(board, pad):
+    """Width for a pad's local escape, not a whole-net routing default."""
+    net = pad.GetNetname()
+    ref = pad.GetParentFootprint().GetReference()
+    if net == '+3V3' and ref not in ('U3', 'J2'):
+        return route_width(board, 'GND')  # same 8 mil as local plane escapes
+    if net == 'GND' and ref in ('J1', 'J2', 'D7'):
+        return route_width(board, 'VBUS')  # connector returns and the input TVS
+    return route_width(board, net)
 
 
 def pt(x, y):
@@ -98,26 +115,53 @@ def load_netlist():
     return netlist.load(SCH)
 
 
-def load_footprint(fpid):
+def footprint_expr(fp):
+    # The SWIG jumper-group vector is opaque; use KiCad's native serialization.
+    fmt = pcbnew.STRING_FORMATTER()
+    io = pcbnew.PCB_IO_KICAD_SEXPR()
+    io.SetOutputFormatter(fmt)
+    io.Format(fp)
+    return parse(fmt.GetString())
+
+
+def load_footprint(fpid, jumper_groups=()):
     lib, name = fpid.split(":", 1)
     path = os.path.join(HW, "lib", "ailink.pretty") if lib == "ailink" else os.path.join(FP_DIR, lib + ".pretty")
     fp = pcbnew.FootprintLoad(path, name)
     if fp is None:
         raise RuntimeError(f"footprint not found: {fpid}")
+    if jumper_groups:
+        expr = footprint_expr(fp)
+        expr.append([Sym('jumper_pad_groups'), *jumper_groups])
+        fp = pcbnew.Cast_to_FOOTPRINT(pcbnew.PCB_IO_KICAD_SEXPR().Parse(dumps(expr)))
     return fp
+
+
+def sync_symbol_link(fp, meta):
+    """Refresh F8 association metadata only, never pad nets or physical items."""
+    fp.SetPath(pcbnew.KIID_PATH(meta['path']))
+    fp.SetSheetfile(meta['sheetfile'])
+    fp.SetSheetname(meta['sheetname'])
+    fp.SetFilters(meta['filters'])
+    # KiCad 10's Python bindings expose the unit vector only as an opaque pointer.
+    # Use its native footprint reader to construct the vector; SetUnitInfo copies it.
+    units = [[Sym('unit'), [Sym('name'), name], [Sym('pins'), *pins]]
+             for name, pins in meta['units']]
+    stub = [Sym('footprint'), 'link', [Sym('layer'), 'F.Cu'], [Sym('units'), *units]]
+    item = pcbnew.PCB_IO_KICAD_SEXPR().Parse(dumps(stub))
+    fp.SetUnitInfo(pcbnew.Cast_to_FOOTPRINT(item).GetUnitInfo())
 
 
 def sync_footprint(board, fp, meta):
     """Carry schematic identity, sourcing fields and assembly flags to PCB."""
-    fp.SetPath(pcbnew.KIID_PATH(meta['path']))
-    fp.SetSheetfile('ailink.kicad_sch')
-    fp.SetSheetname('ailink')
+    sync_symbol_link(fp, meta)
     for key,value in meta['properties'].items():
         fp.SetField(key,value)
         fp.GetField(key).SetVisible(False)
         fp.GetField(key).SetLayer(pcbnew.B_Fab if fp.GetLayer()==pcbnew.B_Cu else pcbnew.F_Fab)
         fp.GetField(key).SetPosition(fp.GetPosition())
-    flags = fp.GetAttributes() & ~(pcbnew.FP_DNP | pcbnew.FP_EXCLUDE_FROM_BOM)
+    flags = fp.GetAttributes() & ~(pcbnew.FP_DNP | pcbnew.FP_EXCLUDE_FROM_BOM | pcbnew.FP_EXCLUDE_FROM_POS_FILES)
     if meta['dnp']: flags |= pcbnew.FP_DNP
     if meta['exclude_bom']: flags |= pcbnew.FP_EXCLUDE_FROM_BOM
+    if meta['exclude_pos']: flags |= pcbnew.FP_EXCLUDE_FROM_POS_FILES
     fp.SetAttributes(flags)

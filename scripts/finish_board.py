@@ -3,6 +3,7 @@
 from pathlib import Path
 import pcbnew
 import pcb_common as pc
+from product_config import X0, Y1
 import sexp
 
 STACKUP='''(stackup
@@ -37,8 +38,8 @@ def main():
             via.SetFrontTentingMode(pcbnew.TENTING_MODE_TENTED)
             via.SetBackTentingMode(pcbnew.TENTING_MODE_TENTED)
     # Fabrication/placement origin: lower left of the rectangular board frame.
-    board.GetDesignSettings().SetAuxOrigin(pc.pt(100,122))
-    board.GetDesignSettings().SetGridOrigin(pc.pt(100,122))
+    board.GetDesignSettings().SetAuxOrigin(pc.pt(X0,Y1))
+    board.GetDesignSettings().SetGridOrigin(pc.pt(X0,Y1))
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
     pcbnew.SaveBoard(pc.PCB,board)
     path=Path(pc.PCB)

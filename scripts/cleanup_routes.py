@@ -34,7 +34,7 @@ def pad_partition(geometry, net, skip=()):
 
 def drc(path, report):
     subprocess.run([
-        'kicad-cli', 'pcb', 'drc', '--severity-all', '--schematic-parity',
+        sys.executable, str(Path(__file__).with_name('pcb_drc.py')),
         '--refill-zones', '--save-board', '--format', 'json',
         '-o', str(report), str(path),
     ], check=True)

@@ -11,6 +11,7 @@
 Board selection follows pcb_common (AILINK_HW / AILINK_PCB). Not part of
 run_pipeline.sh; keep it for diagnosing why a net cannot be completed.
 """
+from itertools import groupby
 import os
 import sys
 
@@ -53,18 +54,20 @@ def main(netnames):
     for step, clr in LADDER:
         if not pending:
             break
-        cfg = RouterConfig(step=step, clearance=clr)
-        grid = gr.build_grid(board, cfg, skip_nets=set(pending))
         nxt = []
-        for netname in pending:
-            ok = gr.route_net(board, grid, netname)
-            print(f"[step={step} clr={clr}] {netname}: "
-                  f"{'OK' if ok else 'FAILED'}")
-            if not ok:
-                gr.rip_net(board, netname)
-                nxt.append(netname)
-            else:
-                block_fresh_copper(board, grid, netname)
+        for width, nets in groupby(pending, key=lambda net: pc.route_width(board, net)):
+            batch = list(nets)
+            cfg = RouterConfig(step=step, clearance=clr, track_w=width)
+            grid = gr.build_grid(board, cfg, skip_nets=set(batch))
+            for netname in batch:
+                ok = gr.route_net(board, grid, netname)
+                print(f"[step={step} clr={clr}] {netname}: "
+                      f"{'OK' if ok else 'FAILED'}")
+                if not ok:
+                    gr.rip_net(board, netname)
+                    nxt.append(netname)
+                else:
+                    block_fresh_copper(board, grid, netname)
         pending = nxt
     if pending:
         print("STILL UNROUTED:", pending)
@@ -76,7 +79,7 @@ def probe_net(netname, soft=False):
     """BFS reachability report (no board writes)."""
     from collections import deque
     board = pcbnew.LoadBoard(pc.PCB)
-    cfg = RouterConfig(step=0.1, clearance=0.155, track_w=0.15)
+    cfg = RouterConfig(step=0.1, clearance=0.155, track_w=pc.route_width(board, netname))
     grid = gr.build_grid(board, cfg, skip_nets={netname}, soft_signals=soft)
     seeds = gr.pad_cells(board, cfg, netname)
     gr.carve_seeds(grid, seeds)
@@ -118,8 +121,8 @@ def probe_net(netname, soft=False):
 def dump_maps(netname, bx0, by0, bx1, by1, out_dir):
     """Write blocked (red) and via-forbidden (orange) maps as PNG per layer."""
     from PIL import Image
-    cfg = RouterConfig(step=0.06, clearance=0.152, track_w=0.15)
     board = pcbnew.LoadBoard(pc.PCB)
+    cfg = RouterConfig(step=0.06, clearance=0.152, track_w=pc.route_width(board, netname))
     grid = gr.build_grid(board, cfg, skip_nets={netname})
     c0 = cfg.cell(bx0, by0); c1 = cfg.cell(bx1, by1)
     w_ = c1[0] - c0[0] + 1

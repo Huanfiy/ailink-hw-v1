@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Create the inner planes. Usage: post_route.py zones-inner
 
-L2 is a continuous GND plane. L3 carries +3V3 plus a dedicated GND window
-under the rear USB segment; the explicit cutout keeps Specctra export honest.
+L2 is continuous GND. L3 carries +3V3 with separate GND windows under rear
+USB and REF24; explicit cutouts preserve their boundaries on Specctra export.
 """
 import os
 import sys
@@ -14,11 +14,11 @@ from pcb_common import mm, pt
 import pcbnew
 
 from product_config import (X0 as BX0, Y0 as BY0, X1 as BX1, Y1 as BY1,
-                            USB_REAR_GND_WINDOW, inflate, rect_corners)
+                            REAR_REFERENCE_WINDOWS, inflate, rect_corners)
 X0,Y0,X1,Y1=BX0+.3,BY0+.3,BX1-.3,BY1-.3
 
 
-def add_zone(board, netname, layer, prio, polygon=None, hole=None):
+def add_zone(board, netname, layer, prio, polygon=None, holes=()):
     net = board.GetNetsByName()[netname]
     z = pcbnew.ZONE(board)
     z.SetLayer(layer)
@@ -35,10 +35,14 @@ def add_zone(board, netname, layer, prio, polygon=None, hole=None):
         chain.Append(pt(x, y))
     chain.SetClosed(True)
     z.Outline().AddOutline(chain)
-    if hole:
-        hole_id = z.Outline().NewHole(0)
+    for hole in holes:
+        # Adjacent reference windows may have overlapping clearance margins.
+        # Subtract their union, not two intersecting hole contours.
+        cut = pcbnew.SHAPE_POLY_SET()
+        cut.NewOutline()
         for x, y in hole:
-            z.Outline().Append(pt(x, y), 0, hole_id)
+            cut.Append(pt(x, y))
+        z.Outline().BooleanSubtract(cut)
     board.Add(z)
 
 
@@ -51,8 +55,9 @@ def zones_inner():
     # Explicit cutout is also respected by Specctra; priorities alone are not.
     # +0.3 mm keeps the 3.3 V pour one zone clearance away from the GND window.
     add_zone(board, "+3V3", pcbnew.In2_Cu, 0,
-             hole=rect_corners(inflate(USB_REAR_GND_WINDOW, .3)))
-    add_zone(board, "GND", pcbnew.In2_Cu, 1, rect_corners(USB_REAR_GND_WINDOW))
+             holes=[rect_corners(inflate(r, .3)) for r in REAR_REFERENCE_WINDOWS])
+    for rect in REAR_REFERENCE_WINDOWS:
+        add_zone(board, "GND", pcbnew.In2_Cu, 1, rect_corners(rect))
     filler = pcbnew.ZONE_FILLER(board)
     filler.Fill(board.Zones())
     pcbnew.SaveBoard(pc.PCB, board)

@@ -10,7 +10,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pcb_common as pc
 import sexp
-from product_config import HSE_BODY, PLANE_NETS, USB_REAR_GND_WINDOW
+from product_config import HSE_BODY, PLANE_NETS, REAR_REFERENCE_WINDOWS
 
 import pcbnew
 
@@ -45,10 +45,11 @@ def main(dsn=DSN):
     tree = sexp.parse(txt)
     structure = sexp.find(tree, 'structure')
     if inner_signals:
-        structure.append(dsn_keepout('USB_REAR_REFERENCE', 'In2.Cu', USB_REAR_GND_WINDOW))
+        for i, rect in enumerate(REAR_REFERENCE_WINDOWS):
+            structure.append(dsn_keepout(f'REAR_REFERENCE_{i}', 'In2.Cu', rect))
     # Reserve the crystal body projection for the already locked oscillator
-    # circuit and its ground pads. Unrelated front traces must go around it.
-    structure.append(dsn_keepout('HSE_BODY', 'F.Cu', HSE_BODY))
+    # circuit and its ground pads. Unrelated rear traces must go around it.
+    structure.append(dsn_keepout('HSE_BODY', 'B.Cu', HSE_BODY))
     # Single-pin NC nets must remain copper obstacles, without pointless fanout.
     network = sexp.find_all(tree, 'network')[0]
     unused = set()
@@ -59,11 +60,6 @@ def main(dsn=DSN):
             network.remove(net)
     for group in sexp.find_all(network, 'class'):
         group[:] = [item for item in group if isinstance(item,list) or str(item) not in unused]
-        # KiCad netclass widths are preferred widths, not DRC minima. Freerouting
-        # treats them as width rules; allow the valid fine-pitch escapes explicitly.
-        width = {'POWER':200,'USB_DIFF':250}.get(str(group[1]),150)
-        for rule in sexp.find_all(group,'rule'):
-            for entry in sexp.find_all(rule,'width'):entry[1]=width
     # Preserve the native plane polygons so the router recognizes power fanouts.
     # Raw polygons are intentional: KiCad regenerates clearance cutouts on import.
     # Through-hole sizes are absent from DSN; final hole checks belong to KiCad.

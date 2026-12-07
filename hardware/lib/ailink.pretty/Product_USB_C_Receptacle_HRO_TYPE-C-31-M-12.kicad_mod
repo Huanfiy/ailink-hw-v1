@@ -361,7 +361,7 @@
 		(uuid "562e6f7d-4bfc-41a6-839e-a30a6b000d00")
 	)
 	(embedded_fonts no)
-	(model "${KIPRJMOD}/lib/ailink.3dshapes/USB_C_HRO_envelope.wrl"
+	(model "${KIPRJMOD}/lib/ailink.3dshapes/USB_C_Receptacle_HRO_TYPE-C-31-M-12.step"
 		(offset
 			(xyz 0 0 0)
 		)

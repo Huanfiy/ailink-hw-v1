@@ -1,0 +1,23 @@
+{
+  "meta": {"version": 5, "name": "ailink · ST MB1137"},
+  "schematic": {
+    "override_item_colors": false,
+    "background": "rgb(255, 252, 248)",
+    "component_body": "rgb(255, 255, 190)",
+    "component_outline": "rgb(128, 0, 0)",
+    "pin": "rgb(0, 0, 0)",
+    "pin_name": "rgb(0, 0, 0)",
+    "pin_number": "rgb(0, 0, 0)",
+    "fields": "rgb(0, 0, 0)",
+    "note": "rgb(0, 0, 0)",
+    "private_note": "rgb(0, 0, 0)",
+    "worksheet": "rgb(0, 0, 0)",
+    "reference": "rgb(0, 0, 128)",
+    "value": "rgb(0, 0, 128)",
+    "label_local": "rgb(128, 0, 0)",
+    "label_global": "rgb(128, 0, 0)",
+    "label_hier": "rgb(128, 0, 0)",
+    "wire": "rgb(43, 71, 141)",
+    "junction": "rgb(0, 0, 128)"
+  }
+}

@@ -1,0 +1,6 @@
+USB_C_Receptacle_HRO_TYPE-C-31-M-12.step is an unmodified copy of the STEP model
+from LordsBoards' RoyalBlue54L Feather, as distributed with KiCad 10.0.8:
+  demos/royalblue54L_feather/lib/3dmodels/Connector_USB.3dshapes/USB_C_Receptacle_HRO_TYPE-C-31-M-12.STEP
+  https://gitlab.com/kicad/code/kicad/-/tree/10.0.8/demos/royalblue54L_feather
+License: CERN-OHL-P-2.0 (see CERN-OHL-P-2.0.txt in this directory).
+The source footprint uses unit scale and zero translation/rotation.

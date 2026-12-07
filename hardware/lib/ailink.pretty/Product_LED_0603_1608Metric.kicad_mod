@@ -182,7 +182,7 @@
 		(uuid "4970958c-2daf-409a-aa78-fae183c028d1")
 	)
 	(embedded_fonts no)
-	(model "${KICAD10_3DMODEL_DIR}/LED_SMD.3dshapes/LED_0603_1608Metric.step"
+	(model "${KIPRJMOD}/lib/ailink.3dshapes/LTST-C190_clear.step"
 		(offset
 			(xyz 0 0 0)
 		)

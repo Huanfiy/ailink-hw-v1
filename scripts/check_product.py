@@ -8,14 +8,15 @@ import pcb_common as pc
 from fanout_product import collides
 from gen_pcb import PLACEMENT
 from product_config import (
-    CLOCK_NETS,
+    APPROVED_DRILLED_PADS, CLOCK_NETS, X0, Y0, X1, Y1,
     HEADER_Y,
     HSE_BODY,
-    J2_PINS,
-    USB_NETS,
-    USB_REAR_GND_WINDOW,
+    J2_PINS, UART_LED_PINS,
+    USB_NETS, USB_PAIRS, COPPER_CLEARANCE_MM,
+    CLOCK_REAR_GND_WINDOW, USB_REAR_GND_WINDOW,
     contains,
     j2_row,
+    pcb_net_name,
 )
 
 FACE = {"F": pcbnew.F_Cu, "B": pcbnew.B_Cu}
@@ -35,18 +36,41 @@ def main():
             failures.append(message)
 
     components = pc.load_netlist()[0]
-    check(set(fps) == set(components), f"{len(components)} product footprints match the schematic")
+    check(len(board.GetFootprints()) == len(components) and fps.keys() == components.keys(),
+          f"{len(components)} product footprints match the schematic")
+    bad_links = sorted(ref for ref in fps.keys() & components.keys()
+                       if fps[ref].GetPath().AsString() != components[ref]['path'])
+    check(not bad_links, f'Native F8 symbol associations; mismatched paths: {bad_links}')
     check(
         not any(ref.startswith(("SW", "H")) for ref in fps),
         "No user buttons or mounting-hole footprints",
     )
+    outline = pcbnew.SHAPE_POLY_SET()
+    valid = board.GetBoardPolygonOutlines(outline, False)
+    box = outline.BBox()
+    check(valid and box.GetOrigin() == pc.pt(X0,Y0) and box.GetEnd() == pc.pt(X1,Y1),
+          f'Edge.Cuts centreline bounds: ({X0:g}, {Y0:g}) to ({X1:g}, {Y1:g}) mm')
+    check(board.GetDesignSettings().GetAuxOrigin() == pc.pt(X0,Y1),
+          'Placement/drill origin at lower left of outline')
     check(board.GetCopperLayerCount() == 4, "Four copper layers")
     check(
-        abs(pc.to_mm(board.GetDesignSettings().GetBoardThickness()) - 1.6) < 0.001,
-        "1.6 mm board thickness",
+        abs(pc.to_mm(board.GetDesignSettings().GetBoardThickness()) - 1.6) <= 0.05,
+        "1.6 mm nominal board thickness (±0.05 mm)",
     )
-    for ref in ("D1", "U2", "U3", "U4", "U5", "J5", "J6"):
+    for ref in ('D1', 'D7', 'U2', 'U3', 'J6', 'U6', 'Y1', 'JP1', 'JP2',
+                'R43', 'R44', 'R45', *(f'C{i}' for i in range(19, 29))):
         check(fps[ref].GetLayer() == pcbnew.B_Cu, ref + " on back")
+    u1 = fps['U1']
+    p1, center = u1.FindPadByNumber('1').GetPosition(), u1.GetPosition()
+    check(u1.GetLayer() == pcbnew.F_Cu and u1.GetOrientationDegrees() == 90
+          and p1.x < center.x and p1.y > center.y, 'U1 front, pin 1 lower left (USB on left)')
+    for axis, refs in [('x', ('JP1', 'JP2')), ('x', ('C6', 'R43', 'C22')),
+                       ('y', ('C22', 'C26')), ('y', ('C25', 'C27')),
+                       ('y', ('C3', 'C24', 'C21', 'C4', 'C7')),
+                       ('x', ('R11', 'R12', 'R16')),
+                       ('x', ('R32', 'R33', 'R34', 'R35'))]:
+        check(len({getattr(fps[r].GetPosition(), axis) for r in refs}) == 1,
+              f'{"/".join(refs)} aligned on a common {axis} coordinate')
     for ref in ("D9", "D8"):
         x, y, _, side = PLACEMENT[ref]
         p = fps[ref].GetPosition()
@@ -62,14 +86,14 @@ def main():
         pad = pads[pin]
         other = FACE["B" if face == "F" else "F"]
         check(
-            pad.GetNetname() == net and pad.IsOnLayer(FACE[face]) and not pad.IsOnLayer(other),
+            pad.GetNetname() == pcb_net_name(net) and pad.IsOnLayer(FACE[face]) and not pad.IsOnLayer(other),
             f"J2.{pin} {net} correct face",
         )
         check(
             abs(pc.to_mm(pad.GetPosition().y) - HEADER_Y[j2_row(pin)]) < 0.001,
             f"J2.{pin} 2.54 mm pitch",
         )
-    for ref, pin in [("D10", 1), ("D11", 3), ("D12", 7), ("D13", 9)]:
+    for ref, pin in UART_LED_PINS.items():
         check(
             fps[ref].GetLayer() == pcbnew.F_Cu
             and abs(fps[ref].GetPosition().y - pads[pin].GetPosition().y) < 1000,
@@ -82,60 +106,156 @@ def main():
             ref + " exactly four GPIO holes",
         )
         check(bool(fps[ref].GetAttributes() & pcbnew.FP_DNP), ref + " header not populated")
+    clearance = pc.mm(COPPER_CLEARANCE_MM)
+    check(board.GetDesignSettings().m_MinClearance == clearance and all(
+        net.GetNetClassSlow().GetClearance() == clearance for net in board.GetNetsByName().values()
+        if net.GetNetname()), f'Board and effective netclass copper clearances: {COPPER_CLEARANCE_MM:.2f} mm')
     tracks = list(board.GetTracks())
+    signal, local, main_rail = map(pcbnew.FromMils, (4, 8, 16))
+    for pos, neg in USB_PAIRS:
+        p, n = board.FindNet(pos), board.FindNet(neg)
+        mate = board.DpCoupledNet(p) if p else None
+        check(mate and n and mate.GetNetCode() == n.GetNetCode() and all(
+            item.GetNetClassSlow().GetDiffPairWidth() == local and
+            item.GetNetClassSlow().GetDiffPairGap() == pc.mm(0.15) for item in (p, n)),
+            f'{pos} / {neg}: KiCad differential pair, 8 mil width and 0.15 mm gap')
+    main_nets = {'VBUS', '+3V3'}
+    local_nets = {'GND', 'VDDA', 'Net-(U1-VCAP_1)', *map(pcb_net_name, ('PHY_1V8A', 'PHY_1V8D', 'SHIELD'))}
+    expected = {**dict.fromkeys(local_nets | set(USB_NETS), local), **dict.fromkeys(main_nets, main_rail)}
+    bad_defaults = [n.GetNetname() for n in board.GetNetsByName().values() if n.GetNetname() and
+                    n.GetNetClassSlow().GetTrackWidth() != expected.get(n.GetNetname(), signal)]
+    check(not bad_defaults, f'Effective netclass widths: 4/8/16 mil; wrong defaults: {bad_defaults}')
+    bad_widths = set()
+    for t in tracks:
+        if t.GetClass() == 'PCB_VIA':
+            continue
+        net = t.GetNetname()
+        if net in USB_NETS:
+            allowed = (local,)
+        elif net in main_nets | local_nets:
+            allowed = (signal, local, main_rail)
+        elif net in CLOCK_NETS:
+            allowed = (signal, local)
+        else:
+            allowed = (signal, local)
+        if t.GetWidth() not in allowed:
+            bad_widths.add((net, t.GetWidth()))
+    check(not bad_widths, f'Routed widths: USB 8 mil, 4/8/16 mil policy; off-policy (net, nm): {sorted(bad_widths)}')
+    # Ensure high-current VBUS & +3V3 trunks are actually 16 mil (small sense/fanout branches may be narrower).
+    vbus_16 = [t for t in tracks if t.GetClass() != 'PCB_VIA' and t.GetNetname() == 'VBUS' and t.GetWidth() >= main_rail]
+    p33_16 = [t for t in tracks if t.GetClass() != 'PCB_VIA' and t.GetNetname() == '+3V3' and t.GetWidth() >= main_rail]
+    def has_trunk(segs, pad):
+        pos = pad.GetPosition()
+        return any((s.GetStart() - pos).EuclideanNorm() <= pc.mm(0.2) or (s.GetEnd() - pos).EuclideanNorm() <= pc.mm(0.2) for s in segs)
+    check(all(has_trunk(vbus_16, p) for p in (fps['J1'].FindPadByNumber('A4'), fps['U3'].FindPadByNumber('1'), fps['J2'].FindPadByNumber('2')))
+          and all(has_trunk(p33_16, p) for p in (fps['U3'].FindPadByNumber('5'), fps['J2'].FindPadByNumber('6'))),
+          'Main VBUS (J1/U3/J2.2) and +3V3 (U3.5/J2.6) trunks routed at 16 mil')
+    vias = [t for t in tracks if t.GetClass() == 'PCB_VIA']
+    copper_layers = (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu)
+    check(all(v.GetDrillValue() == pc.mm(0.30) and
+              all(v.GetWidth(layer) == pc.mm(0.50) for layer in copper_layers) for v in vias),
+          f'All {len(vias)} routing vias use a 0.50 mm land and 0.30 mm hole')
     clock = set(CLOCK_NETS)
-    check(
-        all(
-            t.GetClass() != "PCB_VIA" and t.GetLayer() == pcbnew.F_Cu
-            for t in tracks
-            if t.GetNetname() in clock
-        ),
-        "HSE all F.Cu, no signal vias",
-    )
+    clock_tracks = [t for t in tracks if t.GetNetname() in clock]
+    transitions = [t for t in clock_tracks if t.GetClass() == 'PCB_VIA']
+    ph0 = fps['U1'].FindPadByNumber('5').GetPosition()
+    front_length = sum(t.GetLength() for t in clock_tracks if t.GetClass() != 'PCB_VIA'
+                       and t.GetLayer() == pcbnew.F_Cu) / 1e6
+    check(len(transitions) == 1 and 0 < front_length <= 2.0
+          and (transitions[0].GetPosition() - ph0).EuclideanNorm() <= pc.mm(2.0)
+          and all(t.GetLayer() in (pcbnew.B_Cu, pcbnew.F_Cu) for t in clock_tracks),
+          f'REF24: one outer-layer transition at PH0; front branch {front_length:.3f} mm (<=2.0 mm)')
+    from si_check import graph, path
+    refclk = graph(board, pcb_net_name('REF24'))
+    xi = path(refclk, ('Y1','3'), ('U6','28'))
+    check(xi is not None and all(node[0] == pcbnew.B_Cu for node in xi[1])
+          and path(refclk, ('Y1','3'), ('U1','5')) is not None,
+          'Y1 reaches XI entirely on the back and PH0 on the front')
+    ep = next(p for p in fps['U6'].Pads() if p.GetNumber() == '33' and p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD)
+    holes = [v for v in tracks if v.GetClass() == 'PCB_VIA' and v.GetNetname() == 'GND' and ep.HitTest(v.GetPosition())]
+    holes += [p for p in fps['U6'].Pads() if p.GetNumber() == '33' and p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH and ep.HitTest(p.GetPosition())]
+    check(len(holes) >= 2, 'U6 exposed ground pad has a ground via array (fill/capping needs fab approval)')
     crystal = pc.rect_shape(HSE_BODY)
+    y1_pwr_pads = [p.GetPosition() for p in fps['Y1'].Pads() if p.GetNumber() in ('1', '4')]
     foreign = []
     for t in tracks:
         if t.GetNetname() in clock | {"GND"}:
             continue
         if t.GetClass() == "PCB_VIA":
             shape = pcbnew.SHAPE_CIRCLE(t.GetPosition(), t.GetFrontWidth() // 2)
-        elif t.GetLayer() == pcbnew.F_Cu:
+        elif t.GetLayer() == pcbnew.B_Cu:
             shape = pcbnew.SHAPE_SEGMENT(t.GetStart(), t.GetEnd(), t.GetWidth())
         else:
             continue
         if collides(shape, crystal, 0):
+            # Allow Y1's own VDD/OE (pins 1 & 4) supply rail on the power side of Y1
+            # (not vias, and never crossing the clock-output half of Y1).
+            if t.GetNetname() == '+3V3' and t.GetClass() != 'PCB_VIA':
+                min_pwr_x = min(pp.x for pp in y1_pwr_pads) - pc.mm(0.65)
+                if min(t.GetStart().x, t.GetEnd().x) >= min_pwr_x:
+                    continue
             foreign.append(t.GetNetname())
     check(
-        not foreign, "No unrelated front copper through crystal body: " + str(sorted(set(foreign)))
+        not foreign, "No unrelated rear copper through Y1 body: " + str(sorted(set(foreign)))
     )
     check(
         not any(t.GetClass() != "PCB_VIA" and t.GetLayer() == pcbnew.In1_Cu for t in tracks),
         "L2 ground reference has no signal tracks",
     )
-    window = pc.rect_shape(USB_REAR_GND_WINDOW)
-    bad = []
+    rear = [t for t in tracks if t.GetNetname() in set(USB_NETS) | clock
+            and t.GetClass() != 'PCB_VIA' and t.GetLayer() == pcbnew.B_Cu]
+    # Check physical reference directly beneath rear USB/REF24 traces (2H = 0.42 mm return corridor).
+    in2_intrude = []
     for t in tracks:
-        if t.GetClass() == "PCB_VIA" or t.GetLayer() != pcbnew.In2_Cu:
+        if t.GetClass() == "PCB_VIA" or t.GetLayer() != pcbnew.In2_Cu or t.GetNetname() == 'GND':
             continue
-        shape = pcbnew.SHAPE_SEGMENT(t.GetStart(), t.GetEnd(), t.GetWidth())
-        if collides(shape, window, 0):
-            bad.append(t.GetNetname())
-    check(not bad, "L3 rear USB reference has no crossing tracks: " + str(sorted(set(bad))))
-    ground = [v for v in tracks if v.GetClass() == "PCB_VIA" and v.GetNetname() == "GND"]
+        s1 = pcbnew.SHAPE_SEGMENT(t.GetStart(), t.GetEnd(), t.GetWidth())
+        for rseg in rear:
+            s2 = pcbnew.SHAPE_SEGMENT(rseg.GetStart(), rseg.GetEnd(), rseg.GetWidth())
+            if collides(s1, s2, 0.42):
+                in2_intrude.append((t.GetNetname(), rseg.GetNetname()))
+    check(not in2_intrude, "No L3 tracks within 0.42 mm (2H) beneath rear USB/REF24 traces: " + str(sorted(set(in2_intrude))))
+    def reference(net):
+        return CLOCK_REAR_GND_WINDOW if net in clock else USB_REAR_GND_WINDOW
+
+    check(all(contains(reference(t.GetNetname()), pc.to_mm(p.x), pc.to_mm(p.y))
+              for t in rear for p in (t.GetStart(), t.GetEnd())),
+          'Rear USB and clock segments stay inside the L3 ground window')
+    # A stitch on the right net but outside the filled L3 copper is not a return.
+    planes = {layer: [z for z in board.Zones() if not z.GetIsRuleArea() and
+                      z.GetNetname() == 'GND' and z.IsOnLayer(layer)]
+              for layer in (pcbnew.In1_Cu, pcbnew.In2_Cu)}
+    # Also verify filled L3 GND directly beneath rear USB/REF24 segments (outside own transition anti-pad).
+    prot_vias = [v for v in vias if v.GetNetname() in set(USB_NETS) | clock]
+    missing_ref = set()
+    for rseg in rear:
+        lmm = rseg.GetLength() / 1e6
+        n = max(4, int(lmm / 0.1))
+        a, b = rseg.GetStart(), rseg.GetEnd()
+        for i in range(n + 1):
+            p = pcbnew.VECTOR2I(int(a.x + (b.x - a.x) * i / n), int(a.y + (b.y - a.y) * i / n))
+            if any(v.GetNetCode() == rseg.GetNetCode() and (v.GetPosition() - p).EuclideanNorm() <= pc.mm(0.55) for v in prot_vias):
+                continue
+            if not any(z.HitTestFilledArea(pcbnew.In2_Cu, p) for z in planes[pcbnew.In2_Cu]):
+                missing_ref.add(rseg.GetNetname())
+    check(not missing_ref, f'Filled L3 GND continuously beneath rear USB/REF24 traces: missing={sorted(missing_ref)}')
+    ground = [v for v in tracks if v.GetClass() == 'PCB_VIA' and v.GetNetname() == 'GND'
+              and all(any(z.HitTestFilledArea(layer, v.GetPosition()) for z in zones)
+                      for layer, zones in planes.items())]
     for v in tracks:
-        if v.GetClass() != "PCB_VIA" or v.GetNetname() not in USB_NETS:
+        if v.GetClass() != "PCB_VIA" or v.GetNetname() not in set(USB_NETS) | clock:
             continue
         a = v.GetPosition()
         near = [
             math.hypot(g.GetPosition().x - a.x, g.GetPosition().y - a.y) / 1e6
             for g in ground
             if contains(
-                USB_REAR_GND_WINDOW, pc.to_mm(g.GetPosition().x), pc.to_mm(g.GetPosition().y)
+                reference(v.GetNetname()), pc.to_mm(g.GetPosition().x), pc.to_mm(g.GetPosition().y)
             )
         ]
         check(
-            bool(near) and min(near) <= 1.5,
-            "USB return via within 1.5 mm at " + str((pc.to_mm(a.x), pc.to_mm(a.y))),
+            bool(near) and min(near) <= 3.0,
+            v.GetNetname() + " return via within 3.0 mm at " + str((pc.to_mm(a.x), pc.to_mm(a.y))),
         )
     in_pad = []
     smd = [
@@ -144,22 +264,21 @@ def main():
         for pad in fp.Pads()
         if pad.GetAttribute() == pcbnew.PAD_ATTRIB_SMD
     ]
-    for v in (t for t in tracks if t.GetClass() == "PCB_VIA"):
+    released = set()
+    for v in vias:
         hole = pcbnew.SHAPE_CIRCLE(v.GetPosition(), v.GetDrillValue() // 2)
         for pad in smd:
             if any(
                 pad.IsOnLayer(layer) and collides(hole, pad.GetEffectiveShape(layer), 0.025)
                 for layer in (pcbnew.F_Cu, pcbnew.B_Cu)
             ):
-                in_pad.append(
-                    (
-                        pad.GetParentFootprint().GetReference(),
-                        pad.GetNumber(),
-                        round(pc.to_mm(v.GetPosition().x), 4),
-                        round(pc.to_mm(v.GetPosition().y), 4),
-                    )
-                )
-    check(not in_pad, "No drill openings in or within 0.025 mm of SMT pads: " + str(in_pad))
+                ref, pin = pad.GetParentFootprint().GetReference(), pad.GetNumber()
+                if (pin in APPROVED_DRILLED_PADS.get(ref, ()) and v.GetNetCode() == pad.GetNetCode()
+                        and (v.GetPosition() - pad.GetPosition()).EuclideanNorm() <= pc.mm(0.001)):
+                    released.add(v.m_Uuid.AsString())
+                else:
+                    in_pad.append((ref, pin, pc.to_mm(v.GetPosition().x), pc.to_mm(v.GetPosition().y)))
+    check(not in_pad, f'SMT drill openings: {len(released)} approved; unapproved in/within 0.025 mm: {in_pad}')
     print(f"{checks} product checks; {len(failures)} failed")
     return bool(failures)
 

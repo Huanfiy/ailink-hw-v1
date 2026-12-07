@@ -1,25 +1,46 @@
-"""Mechanical constants for the approved v0.4 product layout (millimetres).
+"""Mechanical constants for the v0.5 product layout (millimetres).
 
 Pure data plus a few rectangle helpers; this module must not import pcbnew so
 that netlist-only tools can use it. Rectangles are (x0, y0, x1, y1).
 """
 
-REVISION = "v0.4"
-X0, Y0, X1, Y1 = 100.0, 100.0, 142.0, 122.0
+REVISION = "v0.5"
+COPPER_CLEARANCE_MM = 0.10  # Same-layer, different-net copper; not the USB pair gap.
+X0, Y0, X1, Y1 = 100.0, 101.0, 138.0, 121.0
 CORNER_R = 2.0
 MCU_CENTER = (118.5, 111.0)
+# (header, first logical GPIO); pin numbers ascend within each bank.
+GPIO_BANKS = (("J4", 0), ("J3", 4))
+GPIO_SERIES_REFS = frozenset(f'R{n}' for n in range(17, 25))
 HEADER_Y = tuple(104.65 + 2.54 * i for i in range(6))
 
 # J2 2x6 straddle header, product.md §5.1: (pin, net, face, silk label).
 # Odd pins are the front row (UART), even pins the back row (SWD + power).
 J2_PINS = (
-    (1, 'A_TX_J', 'F', 'ATX'),      (2, 'GND', 'B', 'GND'),
-    (3, 'A_RX_J', 'F', 'ARX'),      (4, 'T_SWCLK_J', 'B', 'CLK'),
-    (5, 'GND', 'F', 'GND'),         (6, 'T_SWDIO_J', 'B', 'DIO'),
-    (7, 'B_TX_J', 'F', 'BTX'),      (8, 'T_nRESET_J', 'B', 'nRST'),
-    (9, 'B_RX_J', 'F', 'BRX'),      (10, '+3V3_OUT', 'B', '3V3'),
-    (11, 'GND', 'F', 'GND'),        (12, '+5V_OUT', 'B', '5V'),
+    (1, 'TX2_J', 'F', 'TX2'),      (2, 'VBUS', 'B', '5V'),
+    (3, 'RX2_J', 'F', 'RX2'),      (4, 'T_nRESET_J', 'B', 'nRST'),
+    (5, 'GND', 'F', 'GND'),         (6, '+3V3', 'B', '3V3'),
+    (7, 'TX1_J', 'F', 'TX1'),      (8, 'T_SWCLK_J', 'B', 'CLK'),
+    (9, 'RX1_J', 'F', 'RX1'),      (10, 'T_SWDIO_J', 'B', 'DIO'),
+    (11, 'GND', 'F', 'GND'),        (12, 'GND', 'B', 'GND'),
 )
+
+
+# Activity LED -> protected signal beside it; derive physical rows from J2_PINS.
+UART_LED_PINS = {ref: next(pin for pin, net, *_ in J2_PINS if net == signal)
+                 for ref, signal in zip(('D10', 'D11', 'D12', 'D13'),
+                                        ('TX1_J', 'RX1_J', 'TX2_J', 'RX2_J'))}
+
+# Factory pogo contacts; TX/RX are named from the board.
+J6_PINS = {'+3V3': 1, 'GND': 2, 'MCU_SWCLK': 3, 'CON_TX_J': 4, 'MCU_SWDIO': 5, 'CON_RX_J': 6}
+
+# Only the reviewed, centred drill on each named land is released. Shared lands
+# (J1 stacked pins and the two faces of J2) are hit by the same physical hole.
+APPROVED_DRILLED_PADS = {
+    'D1': {'4', '6'},
+    'J1': {'A1', 'B12', 'A4', 'B9', 'A9', 'B4', 'A12', 'B1'},
+    'J2': {'11', '12'},
+}
 
 
 def j2_row(pin):
@@ -27,27 +48,36 @@ def j2_row(pin):
     return (pin - 1) // 2
 
 
+FLASH_MPN = 'W25Q64JVZPIQ'
+STATUS_MPN = 'WS2812B-2020-V6'
+VBUS_ESD_MPN = 'H5VL10B'
+
+# KiCad Value fields (ohms): lower R only on UART TX and the G0/G1 I²C pair.
+# R10–R24 are target series resistors; R25/R26 belong to the service console.
+INTERFACE_SERIES_OHMS = {f'R{n}': '47' if n in (13, 15, 17, 18) else '220'
+                         for n in range(10, 27)}
+INTERFACE_SERIES_MPN = {'47': 'RC0402FR-0747RL', '220': 'RC0402FR-07220RL'}
+
 # Footprint sources by role. Library parts are re-published as ailink:Product_*
 # variants by gen_product_lib so assembly outlines live on Fab, not silk.
 FP = {
     "R": "Resistor_SMD:R_0402_1005Metric",
     "C": "Capacitor_SMD:C_0603_1608Metric",
     "MCU": "Package_QFP:LQFP-64_10x10mm_P0.5mm",
-    "FLASH": "Package_SO:SOIC-8_5.3x5.3mm_P1.27mm",
+    "OSC": "ailink:ASE_3225",
+    "PHY": "ailink:USB3300_QFN32_EP_VIPPO",
+    "FLASH": "Package_SON:WSON-8-1EP_6x5mm_P1.27mm_EP3.4x4.3mm",
     "LDO": "Package_TO_SOT_SMD:SOT-23-5",
     "SOT236": "Package_TO_SOT_SMD:SOT-23-6",
-    "TVS": "Diode_SMD:D_SMA",
-    "FUSE": "Fuse:Fuse_1206_3216Metric",
+    "TVS": "ailink:H5VL10B_DFN1006-2L",
     "FB": "Inductor_SMD:L_0603_1608Metric",
-    "XTAL": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",
     "USBC": "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12",
     "H1X4": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical",
-    "RGB": "LED_SMD:LED_RGB_1210",
+    "RGB": "LED_SMD:LED_WS2812B-2020_PLCC4_2.0x2.0mm",
     "LED": "LED_SMD:LED_0603_1608Metric",
-    "TP": "TestPoint:TestPoint_Pad_D1.0mm",
+    "PWR_LED": "ailink:LED_KT-0603G",
     "STRADDLE": "ailink:Header_2x06_P2.54mm_Straddle",
     "SERVICE": "ailink:Service_2x03_P1.27mm",
-    "CONSOLE": "ailink:Console_1x03_P1.27mm",
 }
 
 
@@ -59,17 +89,39 @@ def product_footprint_id(source):
 
 # Protected copper regions. Callers inflate these by their own clearance; the
 # base rectangles are the physical objects, not routing margins.
-USB_REAR_GND_WINDOW = (105.5, 106.6, 113.6, 115.3)   # L3 GND pour under rear USB (D1 side)
-HSE_BODY = (126.0, 109.65, 129.2, 112.35)            # X1 crystal body incl. pad projection
+USB_REAR_GND_WINDOW = (105.5, 106.6, 116.8, 113.2)    # D1 → selectors → rear PHY
+CLOCK_REAR_GND_WINDOW = (116.82, 111.65, 120.2, 116.5)  # Y1/XI → PH0; +3V3 passes below
+REAR_REFERENCE_WINDOWS = (USB_REAR_GND_WINDOW, CLOCK_REAR_GND_WINDOW)
+HSE_BODY = (117.70, 114.00, 121.10, 116.75)           # rear Y1 island (center 119.40, 115.375), including lands
+
+# Local signal label -> U6 pin on the electrical sheet.
+PHY_LINKS = {**{f'ULPI_D{i}': 24-i for i in range(8)},
+             'ULPI_CLK': 14, 'ULPI_STP': 13, 'ULPI_DIR': 12, 'ULPI_NXT': 11,
+             'HS_DP': 7, 'HS_DN': 8, 'REF24': 28}
 
 # Nets whose hand-routed copper is locked and restored across autorouting.
-USB_NETS = ('USB_DP', 'USB_DM')
-CLOCK_NETS = ('OSC_IN', 'OSC_OUT', 'OSC_XO')
-PROTECTED_NETS = USB_NETS + CLOCK_NETS
 # Inner-plane nets; their copper is fixed for Freerouting and refilled after edits.
 PLANE_NETS = ('GND', '+3V3')
-# Nets that get the wider 0.2 mm track when the grid router completes them.
-POWER_WIDTH_NETS = PLANE_NETS + ('+3V3_OUT', '+5V_OUT', 'VBUS', 'VBUS_P', 'VDDA')
+# Global rails keep bare names; other nets export with their sheet path.
+GLOBAL_RAILS = PLANE_NETS + ('VBUS', 'VDDA')
+
+
+def pcb_net_name(label):
+    """Full KiCad name for a named product signal/rail, not an automatic net."""
+    return label if label in GLOBAL_RAILS or label.startswith('/') else '/ailink/' + label
+
+
+USB_LINKS = {'DN': 'JP1', 'DP': 'JP2'}
+USB_LINK_FOOTPRINTS = {'DN': 'ailink:USB_Link_0402_L', 'DP': 'ailink:USB_Link_0402_L_Mirror'}
+USB_LINK_COMMON = '2'
+USB_LINK_OUT = {'FS': '1', 'HS': '3'}
+USB_LINK_PITCH = 1.02  # centre-to-centre, same as the product 0402 lands
+
+USB_PAIRS = tuple((pcb_net_name(prefix + '_DP'), pcb_net_name(prefix + '_DN'))
+                  for prefix in ('USB', 'FS', 'HS'))
+USB_NETS = tuple(net for pair in USB_PAIRS for net in pair)
+CLOCK_NETS = (pcb_net_name('REF24'),)
+PROTECTED_NETS = USB_NETS + CLOCK_NETS
 
 
 def inflate(rect, margin):
@@ -97,16 +149,3 @@ def rect_corners(rect):
 def rect_center(rect):
     x0, y0, x1, y1 = rect
     return (round((x0 + x1) / 2, 6), round((y0 + y1) / 2, 6))
-
-# Current-limit bounds include 1% R tolerance, TI SLVS841F, equation (1).
-# Rated outputs leave room below the minimum current-limit thresholds.
-OUTPUTS = {
-    "3V3": {"rated_ma": 100, "rlim_kohm": 226, "ref": "U4"},
-    "5V": {"rated_ma": 150, "rlim_kohm": 147, "ref": "U5"},
-}
-
-
-def current_limit_bounds(r_kohm):
-    return (25230 / (r_kohm * 1.01) ** 1.016,
-            23950 / r_kohm ** 0.977,
-            22980 / (r_kohm * 0.99) ** 0.94)

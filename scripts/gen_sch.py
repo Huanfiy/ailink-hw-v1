@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
-"""Generate hardware/ailink.kicad_sch for the ailink board (product.md v0.4)."""
+"""Generate hardware/ailink.kicad_sch for the ailink board (product.md)."""
+import json
 import os
+from pathlib import Path
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import sch_writer
-import symlib
-from product_config import FP, J2_PINS, REVISION, product_footprint_id
-from sch_writer import SchDoc
+import mcu_symbol
+import usb_dual as dual
+from product_config import (FLASH_MPN, FP, GPIO_BANKS, INTERFACE_SERIES_MPN, INTERFACE_SERIES_OHMS,
+                            J2_PINS, J6_PINS, REVISION, STATUS_MPN, VBUS_ESD_MPN, product_footprint_id)
+from sexp import Sym, find
+from sch_writer import BODY_INK, FIELD_FACE, INK, LABEL_FACE, SIGNAL_INK, USB_INK, SchDoc
 
-HW = os.environ.get('AILINK_HW', os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hardware"))
+SOURCE_HW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hardware")
+HW = os.environ.get('AILINK_HW', SOURCE_HW)
 G = 1.27
 
 
@@ -24,569 +29,552 @@ def _ps(mpn, spec):
 
 
 # Production BOM attributes (hidden symbol properties via place(props=...)).
-_R220 = _ps("RC0402FR-07220RL", "0402 ±1%")
 _R51K = _ps("RC0402FR-075K1L", "0402 ±1%")
 _R10K = _ps("RC0402JR-0710KL", "0402 ±5%")
-_R620 = _ps("RC0402JR-07620RL", "0402 ±5%")
-_R150 = _ps("RC0402JR-07150RL", "0402 ±5%")
 _R1K = _ps("RC0402JR-071KL", "0402 ±5%")
 _R1M = _ps("RC0402JR-071ML", "0402 ±5%")
-_R0 = _ps("RC0402JR-070RL", "0402 0Ω")
 _C100N = _ps("CC0402KRX7R7BB104", "0402 X7R 16V")
 _C1U = _ps("CL10A105KA8NNNC", "0603 X7R/X5R 25V")
 _C22U = _ps("CL10A225KA8NNNC", "0603 X7R/X5R 25V")
-_C22U_VCAP = _ps("CL10A225KA8NNNC", "0603 X7R/X5R 25V 低ESR（VCAP）")
-_C18P = _ps("C1608C0G1H180J", "0603 C0G/NP0 50V")
+_C47U = _ps("GRM188R60J475KE19D", "0603 X5R 6.3V, 4.7uF ±10%")
 _C10N = _ps("CC0603KRX7R9BB103", "0603 X7R 50V")
 _SRV = _ps("SRV05-4.TCT", "SOT-23-6 4ch ESD, C~3pF/线")
 _HDR14 = _ps("PinHeader 1x4 2.54 直针", "PinHeader 1x4 2.54 直针")
 
 PARTS = {
     "U1": _ps("STM32F446RET6", "LQFP64"),
-    "U2": _ps("W25Q64JVSSIQ", "SOIC-8 208mil"),
+    "U2": _ps(FLASH_MPN, "WSON-8 6x5mm, EP to GND"),
     "U3": _ps("AP2112K-3.3TRG1", "SOT-23-5 600mA"),
     "D1": _ps("USBLC6-2SC6", "SOT-23-6 超低容USB ESD"),
-    "D2": _SRV, "D3": _SRV, "D4": _SRV, "D5": _SRV, "D6": _SRV,
-    "D7": _ps("SMAJ5.0A", "SMA 单向TVS 5V/400W"),
-    "D8": _ps("FM-B3227RGBA-HG", "国星1210(3227)共阳RGB,装配前按规格书核对1-4脚序"),
+    "D2": _SRV, "D3": _SRV, "D4": _SRV, "D5": _SRV,
+    "D7": _ps(VBUS_ESD_MPN, "宏嘉诚 C7420372; DFN1006-2L 双向ESD, 5V, 5A (8/20µs)"),
+    "D8": _ps(STATUS_MPN, "Worldsemi C52917434; SMD2020-4P, 3.3V addressable RGB"),
     "D9": _ps("KT-0603G", "0603绿色,VF~3V@2mA"),
-    "F1": _ps("0ZCJ0075FF2E", "1206 PTC 750mA/6V; temperature derating required"),
     "FB1": _ps("BLM18AG601SN1D", "0603 600R@100MHz"),
-    "X1": _ps("YSX321SL-16MHz或TXC 7V等效", "3225 16MHz ±10ppm CL=12pF"),
     "J1": _ps("HRO TYPE-C-31-M-12", "USB-C 16P USB2.0"),
     "J2": _ps("TSW-106-07-L-D", "2x6 2.54mm straight header, straddle fixture; qualify sample"),
     "J6": _ps("PCB contacts", "2x3 1.27mm pogo pads; no component"),
     "J3": _HDR14,
     "J4": _HDR14,
-    "J5": _ps("PCB contacts", "3x 1.27mm console pads; no component"),
 
     "R1": _R51K, "R2": _R51K, "R3": _R1M,
-    "R4": _R10K, "R5": _R10K, "R6": _R0,
+    "R4": _R10K, "R5": _R10K,
     "R7": _R10K, "R8": _R10K, "R9": _R10K,
-    "R27": _R620, "R28": _R150, "R29": _R150, "R30": _R1K,
+    "R30": _R1K, "R31": _R10K,
     "C1": _C1U, "C2": _C22U,
     "C3": _C100N, "C4": _C100N, "C5": _C100N, "C6": _C100N,
-    "C7": _C22U_VCAP, "C8": _C1U, "C9": _C100N,
-    "C10": _C18P, "C11": _C18P, "C12": _C100N, "C13": _C10N, "C14": _C100N,
+    "C7": _C47U, "C8": _C1U, "C9": _C100N, "C28": _C47U,
+    "C12": _C100N, "C13": _C10N, "C14": _C100N, "C29": _C100N,
 }
-PARTS.update({f"R{i}": _R220 for i in range(10, 27)})
-PARTS.update({
-    "U4": _ps("TPS2553DBVR", "Active-high, auto-retry current limiter with reverse-voltage protection"),
-    "U5": _ps("TPS2553DBVR", "Active-high, auto-retry current limiter with reverse-voltage protection"),
-    "R31": _R10K,
-    "R36": _ps("RC0402FR-07226KL", "226k 1%; 3V3 limit 101..142mA incl resistor tolerance"),
-    "R37": _ps("RC0402FR-07147KL", "147k 1%; 5V limit 157..213mA incl resistor tolerance"),
-    "R38": _R10K,
-})
+PARTS.update({ref: _ps(INTERFACE_SERIES_MPN[ohms], "0402 ±1%")
+              for ref, ohms in INTERFACE_SERIES_OHMS.items()})
 for i in range(32, 36):
     PARTS[f"R{i}"] = _ps("RC0402FR-071K3L", "1.3k 1%; activity LED approx 1mA")
-for i in range(15, 19):
-    PARTS[f"C{i}"] = _C100N
 for i in range(10, 14):
     PARTS[f"D{i}"] = _ps("LTST-C190KFKT" if i % 2 == 0 else "LTST-C190KGKT",
                            "0603 amber TX" if i % 2 == 0 else "0603 green RX")
 
 
-def build():
-    d = SchDoc("ailink - USB debug bridge (2x CDC + CMSIS-DAP + 8x GPIO + DFU)",
-               paper="A2", rev=REVISION, company="ailink project",
-               date="2026-09-05")
-
-    _place = d.place
-
-    def place(ref, *args, props=None, **kwargs):
-        """Inject MPN/Spec from PARTS when the caller does not pass props."""
-        if props is None:
-            props = PARTS.get(ref)
-        if kwargs.get('footprint'):
-            kwargs['footprint'] = product_footprint_id(kwargs['footprint'])
-        return _place(ref, *args, props=props, **kwargs)
-
-    d.place = place
+def build(previous=None, *, sheet_uuid):
+    d = SchDoc("ailink — USB3300 HS",
+               paper="A3", rev=REVISION, company="ailink project",
+               date="2026-11-27")
+    d.uuid = sheet_uuid
+    d.page = '2'
 
     # ---- symbols
-    S_R = d.use_symbol("Device", "R")
-    S_C = d.use_symbol("Device", "C")
-    S_MCU = d.use_symbol("MCU_ST_STM32F4", "STM32F446RETx")
+    S_R = d.use_symbol("ST_Nucleo", "R")
+    S_C = d.use_symbol("ST_Nucleo", "C")
+    S_MCU = d.use_symbol("ailink", mcu_symbol.NAME)
     S_LDO = d.use_symbol("Regulator_Linear", "AP2112K-3.3")
-    S_USBC = d.use_symbol("Connector", "USB_C_Receptacle_USB2.0_16P")
-    S_USBLC = d.use_symbol("Power_Protection", "USBLC6-2SC6")
-    S_SRV = d.use_symbol("Power_Protection", "SRV05-4")
-    S_TVS = d.use_symbol("Diode", "SMAJ5.0A")
-    S_FUSE = d.use_symbol("Device", "Polyfuse")
+    S_USBC = d.use_symbol("ailink", "USB_C_Receptacle_USB2.0_16P")
+    S_USBLC = d.use_symbol("ailink", "USBLC6-2SC6")
+    S_SRV = d.use_symbol("ailink", "SRV05-4_Array")
+    S_TVS = d.use_symbol("ailink", "D_TVS")
     S_FBEAD = d.use_symbol("Device", "FerriteBead")
-    S_XTAL = d.use_symbol("Device", "Crystal_GND24")
-    S_RGB = d.use_symbol("Device", "LED_RGBA")
-    S_LED = d.use_symbol("Device", "LED")
-    S_PSW = d.use_symbol("ailink", "TPS2553DBV")
-    S_TP = d.use_symbol("Connector", "TestPoint")
-    S_C1X3 = d.use_symbol("Connector_Generic", "Conn_01x03")
+    S_RGB = d.use_symbol("LED", "WS2812B-2020")
+    S_LED = d.use_symbol("ST_Nucleo", "LED")
     S_C1X4 = d.use_symbol("Connector_Generic", "Conn_01x04")
     S_C2X3 = d.use_symbol("Connector_Generic", "Conn_02x03_Odd_Even")
     S_C2X6 = d.use_symbol("Connector_Generic", "Conn_02x06_Odd_Even")
-    S_W25 = d.use_symbol(
-        "Memory_Flash", "W25Q32JVSS",
-        embed_name="ailink:W25Q64JVSSIQ", value="W25Q64JVSSIQ",
-        extra_props={
-            "Datasheet": "https://www.winbond.com/resource-files/"
-                         "w25q64jv%20revj%2003272018%20plus.pdf",
-            "Description": "64Mbit SPI NOR Flash, SOIC-8 208mil "
-                           "(derived from W25Q32JVSS, same pinout)",
-        })
+    S_W25 = d.use_symbol("ailink", FLASH_MPN)
 
-    # ---------------- generic helpers ----------------
-    def auto_label(inst, pin, net, shape="bidirectional", stub=2):
-        """Stub outward from pin and attach a global label, direction-aware."""
-        p0 = inst.pin(pin)
-        dx, dy = inst.pin_out_dir(pin)
-        p1 = (round(p0[0] + dx * g(stub), 4), round(p0[1] + dy * g(stub), 4))
-        d.wire(p0, p1)
-        if dx > 0 or (dx == 0 and dy != 0):
-            d.label_right(net, p1, shape=shape)
-        else:
-            d.label_left(net, p1, shape=shape)
+    # Draw in 50 mil grid units. Symbol pin locations come from the embedded library.
+    # A block can be moved on the page without changing its internal wiring.
+    panel_shift = (0, 0)
 
-    def auto_gnd(inst, pin, stub=2, bend="down"):
-        """Stub outward, bend down/up if horizontal, place GND."""
-        p0 = inst.pin(pin)
-        dx, dy = inst.pin_out_dir(pin)
-        p1 = (round(p0[0] + dx * g(stub), 4), round(p0[1] + dy * g(stub), 4))
-        d.wire(p0, p1)
-        if dy == 1:                      # pointing down already
-            d.power("GND", p1[0], p1[1])
-        elif dy == -1:                   # pointing up: upside-down GND
-            d.power("GND", p1[0], p1[1], rot=180)
-        elif bend == "down":
-            p2 = (p1[0], round(p1[1] + g(2), 4))
-            d.wire(p1, p2)
-            d.power("GND", p2[0], p2[1])
-        else:                            # bend up: upside-down GND on top
-            p2 = (p1[0], round(p1[1] - g(2), 4))
-            d.wire(p1, p2)
-            d.power("GND", p2[0], p2[1], rot=180)
+    def point(xy):
+        return g(xy[0] + panel_shift[0]), g(xy[1] + panel_shift[1])
 
-    def auto_pwr(inst, pin, net="+3V3", stub=2):
-        """Stub outward, bend up if horizontal, place power symbol."""
-        p0 = inst.pin(pin)
-        dx, dy = inst.pin_out_dir(pin)
-        p1 = (round(p0[0] + dx * g(stub), 4), round(p0[1] + dy * g(stub), 4))
-        d.wire(p0, p1)
-        if dy == -1:                     # pointing up
-            d.power(net, p1[0], p1[1])
-        elif dy == 1:                    # pointing down: rotated power
-            d.power(net, p1[0], p1[1], rot=180)
-        else:
-            p2 = (p1[0], round(p1[1] - g(2), 4))
-            d.wire(p1, p2)
-            d.power(net, p2[0], p2[1])
+    def pin(inst, number):
+        x, y = inst.pin(number)
+        return round(x / G - panel_shift[0], 4), round(y / G - panel_shift[1], 4)
 
-    def nc(inst, pin):
-        d.no_connect(inst.pin(pin))
+    def wire(*points, color=SIGNAL_INK):
+        for a, b in zip(points, points[1:]):
+            if a[0] != b[0] and a[1] != b[1]:
+                raise ValueError(f"non-orthogonal wire {a} -> {b}")
+            d.wire(point(a), point(b), color=color)
 
-    def vert_rc(ref, sym, x, y, value, fp, top, bottom="GND",
-                top_shape="passive"):
-        """Vertical R/C at (x,y): pin1 up -> top net, pin2 down -> bottom."""
-        inst = d.place(ref, sym, x, y, rot=0, value=value, footprint=fp,
-                       props=PARTS.get(ref))
-        if top in ("+3V3", "VBUS"):
-            auto_pwr(inst, "1", net=top)
-        else:
-            auto_label(inst, "1", top, shape=top_shape)
-        if bottom == "GND":
-            auto_gnd(inst, "2")
-        else:
-            auto_label(inst, "2", bottom, shape="passive")
-        return inst
+    def dot(*points):
+        for p in points:
+            d.junction(point(p))
 
-    def series_r(ref, x, y, mcu_net, j_net, value="220"):
-        """Horizontal 220R: pin1 left(MCU side), pin2 right(connector side)."""
-        inst = d.place(ref, S_R, x, y, rot=90, value=value, footprint=FP["R"],
-                       props=PARTS.get(ref))
-        auto_label(inst, "1", mcu_net, shape="bidirectional")
-        auto_label(inst, "2", j_net, shape="passive")
-        return inst
+    def rail(*points, color=SIGNAL_INK):
+        wire(*points, color=color)
+        dot(*points[1:-1])
 
-    # ================= USB-C connector =================
-    d.text("USB TYPE-C & PROTECTION", g(24), g(34))
-    j1 = d.place("J1", S_USBC, g(36), g(59), value="USB_C_16P",
-                 footprint=FP["USBC"], value_at=(g(36), g(39)),
-                 props=PARTS["J1"])
-    # VBUS pins (stacked): stub right, power VBUS + PWR_FLAG
-    pv = j1.pin("A4")
-    pv1 = (round(pv[0] + g(2), 4), pv[1])
-    d.wire(pv, pv1)
-    d.wire(pv1, (pv1[0], round(pv1[1] - g(2), 4)))
-    d.power("VBUS", pv1[0], round(pv1[1] - g(2), 4))
-    d.wire(pv1, (round(pv1[0] + g(4), 4), pv1[1]))
-    d.pwr_flag(round(pv1[0] + g(4), 4), pv1[1])
-    d.junction(pv1)
-    # CC pulldowns
-    auto_label(j1, "A5", "CC1", shape="passive")
-    auto_label(j1, "B5", "CC2", shape="passive")
-    # D+/D- (per-pin labels; single net through USBLC6)
-    auto_label(j1, "A7", "USB_DM", shape="bidirectional")
-    auto_label(j1, "B7", "USB_DM", shape="bidirectional")
-    auto_label(j1, "A6", "USB_DP", shape="bidirectional")
-    auto_label(j1, "B6", "USB_DP", shape="bidirectional")
-    nc(j1, "A8")
-    nc(j1, "B8")
-    # GND (stacked) + PWR_FLAG
-    pg = j1.pin("A1")
-    pg1 = (pg[0], round(pg[1] + g(2), 4))
-    d.wire(pg, pg1)
-    d.power("GND", pg1[0], pg1[1])
-    d.wire(pg1, (round(pg1[0] + g(4), 4), pg1[1]))
-    d.pwr_flag(round(pg1[0] + g(4), 4), pg1[1])
-    d.junction(pg1)
-    # shield
-    auto_label(j1, "SH", "SHIELD", shape="passive")
+    def power(name, p):
+        d.power(name, *point(p))
 
-    r1 = vert_rc("R1", S_R, g(64), g(88), "5.1k", FP["R"], "CC1")
-    r2 = vert_rc("R2", S_R, g(72), g(88), "5.1k", FP["R"], "CC2")
-    r3 = vert_rc("R3", S_R, g(24), g(96), "1M", FP["R"], "SHIELD")
-    c13 = vert_rc("C13", S_C, g(32), g(96), "10nF", FP["C"], "SHIELD")
+    def ground(inst, n=2, *, baseline=None):
+        x, y = pin(inst, n)
+        end = (x, y+2 if baseline is None else baseline)
+        wire((x, y), end)
+        power("GND", end)
 
-    # USB ESD array
-    d1 = d.place("D1", S_USBLC, g(83), g(52), value="USBLC6-2SC6",
-                 footprint=FP["SOT236"], value_at=(g(95), g(61)),
-                 props=PARTS["D1"])
-    auto_label(d1, "1", "USB_DM", shape="bidirectional")
-    auto_label(d1, "6", "USB_DM", shape="bidirectional")
-    auto_label(d1, "3", "USB_DP", shape="bidirectional")
-    auto_label(d1, "4", "USB_DP", shape="bidirectional")
-    auto_label(d1, "5", "VBUS_P", shape="passive")
-    auto_gnd(d1, "2")
+    def label(name, p, *, left=False, size=1.12):
+        d.label(name, point(p), angle=180 if left else 0, size=size)
 
-    # ================= power =================
-    d.text("POWER: VBUS -> 3V3 + protected target outputs", g(24), g(20))
-    y_pw = 24  # chain rail y (grid units)
-    d.power("VBUS", g(76), g(y_pw - 2))
-    d.wire((g(76), g(y_pw - 2)), (g(76), g(y_pw)))
-    f1 = d.place("F1", S_FUSE, g(83), g(y_pw), rot=90, value="750mA PTC",
-                 footprint=FP["FUSE"], props=PARTS["F1"])
-    d.wire((g(76), g(y_pw)), f1.pin("1"))
-    # node VBUS_P
-    node = (g(92), g(y_pw))
-    d.wire(f1.pin("2"), node)
-    d.label_right("VBUS_P", (g(92), g(y_pw - 4)), shape="passive")
-    d.wire(node, (g(92), g(y_pw - 4)))
-    d.pwr_flag(g(96), g(y_pw - 2))
-    d.wire(node, (g(96), g(y_pw)))
-    d.wire((g(96), g(y_pw)), (g(96), g(y_pw - 2)))
-    d.junction(node)
-    d.junction((g(96), g(y_pw)))
-    # TVS down from node
-    tvs = d.place("D7", S_TVS, g(92), g(y_pw + 6), rot=90, value="SMAJ5.0A",
-                  footprint=FP["TVS"], props=PARTS["D7"])
-    # Unidirectional TVS: pad 1 of D_SMA = cathode (band) -> must face VBUS_P.
-    # (The library symbol names its pins A1/A2, so map by NUMBER explicitly.)
-    d.wire(node, tvs.pin("1"))
-    auto_gnd(tvs, "2")
-    # LDO
-    u3 = d.place("U3", S_LDO, g(110), g(y_pw + 2), value="AP2112K-3.3",
-                 footprint=FP["LDO"], value_at=(g(110), g(y_pw + 12)),
-                 props=PARTS["U3"])
-    d.wire((g(96), g(y_pw)), u3.pin("1"))
-    # EN tied to VIN
-    pen = u3.pin("3")
-    pin_v = u3.pin("1")
-    d.wire(pen, (round(pen[0] - g(2), 4), pen[1]))
-    d.wire((round(pen[0] - g(2), 4), pen[1]),
-           (round(pen[0] - g(2), 4), pin_v[1]))
-    d.junction((round(pen[0] - g(2), 4), pin_v[1]))
-    nc(u3, "4")
-    auto_gnd(u3, "2")
-    # VOUT -> +3V3
-    pvo = u3.pin("5")
-    pvo1 = (round(pvo[0] + g(4), 4), pvo[1])
-    d.wire(pvo, pvo1)
-    d.wire(pvo1, (pvo1[0], round(pvo1[1] - g(2), 4)))
-    d.power("+3V3", pvo1[0], round(pvo1[1] - g(2), 4))
-    c1 = vert_rc("C1", S_C, g(102), g(y_pw + 8), "1uF", FP["C"], "VBUS_P")
-    c2 = vert_rc("C2", S_C, g(122), g(y_pw + 8), "2.2uF", FP["C"], "+3V3")
+    def pin_label(inst, n, name, size=1.12, *, reach=10, color=SIGNAL_INK):
+        # One straight wire in the pin's outward direction; anchor the label
+        # at its free end and orient its text back along the wire.
+        x, y = pin(inst, n)
+        dx, dy = inst.pin_out_dir(n)
+        spin = {(-1, 0): 0, (1, 0): 180, (0, -1): 270, (0, 1): 90}[dx, dy]
+        end = (x+reach*dx, y+reach*dy)
+        wire((x, y), end, color=color)
+        d.label(name, point(end), angle=spin, size=size)
 
-    # ================= MCU =================
-    d.text("MCU STM32F446RET6  (HSE 16MHz, LQFP64)", g(160), g(46))
-    u1 = d.place("U1", S_MCU, g(208), g(91), value="STM32F446RET6",
-                 footprint=FP["MCU"], props=PARTS["U1"])
-    # top power rail: VBAT + 4x VDD
-    top_y = u1.pin("1")[1]
-    xs = [u1.pin(p)[0] for p in ("1", "19", "32", "48", "64")]
-    d.chain([(x, top_y) for x in xs])  # rail through the pin points
-    rail_l = (xs[0], top_y)
-    d.wire(rail_l, (rail_l[0], round(top_y - g(2), 4)))
-    d.power("+3V3", rail_l[0], round(top_y - g(2), 4))
-    d.junction(rail_l)
-    # VDDA via ferrite from 3V3
-    auto_label(u1, "13", "VDDA", shape="passive")
-    # bottom grounds
-    pvss = u1.pin("18")
-    d.wire(pvss, (pvss[0], round(pvss[1] + g(2), 4)))
-    d.power("GND", pvss[0], round(pvss[1] + g(2), 4))
-    pvssa = u1.pin("12")
-    d.wire(pvssa, (pvssa[0], round(pvssa[1] + g(4), 4)))
-    d.power("GND", pvssa[0], round(pvssa[1] + g(4), 4))
-    # VCAP
-    auto_label(u1, "30", "VCAP", shape="passive")
-    # left-side signals
-    auto_label(u1, "7", "NRST")          # NRST
-    auto_label(u1, "60", "BOOT0")        # BOOT0
-    auto_label(u1, "5", "OSC_IN", shape="passive")
-    auto_label(u1, "6", "OSC_OUT", shape="passive")
-    auto_label(u1, "8", "LED1")
-    auto_label(u1, "9", "LED2")
-    auto_label(u1, "10", "LED3")
-    auto_label(u1, "37", "A_TX")
-    auto_label(u1, "38", "A_RX")
-    for pin, net in (("11", "LED_A_TX"), ("24", "LED_A_RX"),
-                     ("25", "LED_B_TX"), ("39", "LED_B_RX"), ("40", "PWR_OUT_EN")):
-        auto_label(u1, pin, net)
-    # right-side signals
-    right = {
-        "14": "TGPIO2", "15": "TGPIO6", "16": "CON_TX", "17": "CON_RX",
-        "20": "T_SWCLK", "21": "T_SWDIO", "22": "T_nRESET",
-        "41": "TGPIO7", "42": "B_TX", "43": "B_RX",
-        "44": "USB_DM", "45": "USB_DP",
-        "46": "MCU_SWDIO", "49": "MCU_SWCLK",
-        "26": "TGPIO0", "27": "TGPIO1", "28": "BOOT1",
-        "61": "TGPIO3", "62": "TGPIO4", "29": "TGPIO5",
-        "33": "FLASH_CS", "34": "SPI2_SCK", "35": "SPI2_MISO",
-        "36": "SPI2_MOSI",
+    # A3 landscape. Coordinates inside a circuit are local 50 mil grid units;
+    # each column breaks at its own content height, not at a shared row height.
+    left, middle, right, edge = 10, 101, 211, 321
+    top, regulator, regulator_end, bottom_row = 10, 82, 123, 194
+    rgb_x = 54
+    lower, gpio_a, gpio_b = 178, 82, 122
+
+    def divider(a, b):
+        d.graphic_line([(g(x), g(y)) for x, y in (a, b)], (140, 151, 166), style="dash")
+
+    for x in (middle, right):
+        divider((x, top), (x, 224))
+    for y in (regulator, regulator_end, bottom_row):
+        divider((left, y), (middle, y))
+    divider((rgb_x, bottom_row), (rgb_x, 224))
+    divider((middle, lower), (right, lower))
+    divider((161, lower), (161, 224))
+    for y in (gpio_a, gpio_b):
+        divider((right, y), (edge, y))
+
+    def origin(x, y):
+        nonlocal panel_shift
+        panel_shift = (x, y)
+
+    def panel(title, x, y):
+        origin(x, y)
+        d.text(title, *point((2, 5)), size=2.45, bold=True, italic=True,
+               face=FIELD_FACE, color=INK)
+
+    def note(title, x, y, *, italic=False):
+        d.text(title, *point((x, y)), size=1.42, bold=False, italic=italic,
+               face=LABEL_FACE, color=BODY_INK)
+
+    def part(ref, sym, x, y, val, fp, *, rot=0, fields=None, **kwargs):
+        # Field offsets are in page coordinates, independently of symbol rotation.
+        if fields is None:
+            fields = ((5, -1), (5, 1))
+        r, v = fields
+        return d.place(ref, sym, *point((x, y)), rot=rot, value=val,
+                       footprint=product_footprint_id(fp), props=PARTS.get(ref),
+                       ref_at=point((x+r[0], y+r[1])), value_at=point((x+v[0], y+v[1])),
+                       **kwargs)
+
+    def resistor(n, x, y, val, rot=0, fields=None):
+        if fields is None and rot in (90, 270):
+            fields = ((0, -4), (0, -2))
+        return part(f"R{n}", S_R, x, y, val, FP["R"], rot=rot, fields=fields)
+
+    def capacitor(n, x, y, val, rot=0, fields=None):
+        fp = "Capacitor_SMD:C_0402_1005Metric" if val == "100nF" else FP["C"]
+        return part(f"C{n}", S_C, x, y, val, fp, rot=rot, fields=fields)
+
+    # USB receptacle: join the reversible pairs before the flow-through ESD array.
+    panel("A1   USB Type-C  /  HS", left, top)
+    usb = part("J1", S_USBC, 14, 34, "USB_C_16P", FP["USBC"],
+               fields=((0, -19), (0, -17)))
+    merge_x, cc_gnd_x = 32, 50
+    vbus = pin(usb, "A4")
+    vy = vbus[1]
+    rail(vbus, (merge_x, vy), (cc_gnd_x, vy))
+    power("VBUS", (merge_x, vy))
+    d.pwr_flag(*point((cc_gnd_x, vy)))
+
+    # Keep both CC wires on the connector pin axes, with fields outside the pair.
+    cc_returns = []
+    for n, usbpin, field_y in ((1, "A5", -2), (2, "B5", 2)):
+        start = pin(usb, usbpin)
+        y = start[1]
+        r = resistor(n, 42, y, "5.1k", 90, fields=((-2, field_y), (2, field_y)))
+        wire(start, pin(r, 1))
+        label(f"CC{n}", (merge_x, y))
+        cc_returns.append((cc_gnd_x, y))
+        wire(pin(r, 2), cc_returns[-1])
+    wire(*cc_returns)
+    dot(cc_returns[-1])
+    power("GND", cc_returns[-1])
+    for n in ("A8", "B8"):
+        d.no_connect(usb.pin(n))
+
+    # The two inner J1 pins line up with the two flow-through channels.
+    # Matching local labels explicitly net both pads of each channel together;
+    # no drawn bypass around D1 is needed.
+    esd = part("D1", S_USBLC, 60, pin(usb, "B7")[1], "USBLC6-2SC6", FP["SOT236"],
+               fields=((8, 8), (8, 10)))
+    for inner, outer, inlet, outlet, net in (
+            ("B7", "A7", 1, 6, "USB_DN"),
+            ("A6", "B6", 3, 4, "USB_DP")):
+        p, q = pin(usb, inner), pin(usb, outer)
+        y = p[1]
+        rail(p, (merge_x, y), pin(esd, inlet), color=USB_INK)
+        wire(q, (merge_x, q[1]), (merge_x, y), color=USB_INK)
+        label(net, (38, y))
+        wire(pin(esd, outlet), (87, y), color=USB_INK)
+        label(net, (87, y), left=True)
+    x, y = pin(esd, 5)
+    wire((x, y), (x, y-1))
+    power("VBUS", (x, y-1))
+    ground(esd)
+    dual.usb_selectors(d)
+
+    wire(pin(usb, "A1"), (14, 53), (24, 53))
+    power("GND", (14, 53))
+    dot((14, 53))
+    d.pwr_flag(*point((24, 53)))
+    shield_r = resistor(3, 8, 63, "1M")
+    shield_c = capacitor(13, 24, 63, "10nF")
+    wire(pin(usb, "SH"), (8, 59), pin(shield_r, 1))
+    wire((8, 59), (24, 59), pin(shield_c, 1))
+    dot((8, 59))
+    label("SHIELD", (24, 59), left=True)
+    for inst in (shield_r, shield_c):
+        x, _ = pin(inst, 2)
+        wire(pin(inst, 2), (x, 67))
+    rail((8, 67), (16, 67), (24, 67))
+    power("GND", (16, 67))
+
+    # Direct USB supply, shunt TVS, regulator and its hardware power indicator.
+    panel("A2   Input protection  /  3.3 V regulator", left, regulator)
+    rail_y, shunt_y, gnd_y = 16, 24, 30
+    tvs_x, cin_x, en_x, cout_x, led_x = 22, 35, 40, 60, 74
+    power("VBUS", (4, rail_y))
+    tvs = part("D7", S_TVS, tvs_x, shunt_y, VBUS_ESD_MPN, FP["TVS"], rot=270,
+               fields=((6, -1), (6, 1)))
+    cin = capacitor(1, cin_x, shunt_y, "1uF")
+    ldo = part("U3", S_LDO, 48, rail_y+2, "AP2112K-3.3", FP["LDO"],
+               fields=((0, -9), (0, -7)))
+    rail((4, rail_y), (tvs_x, rail_y), (cin_x, rail_y), (en_x, rail_y), pin(ldo, 1))
+    wire((tvs_x, rail_y), pin(tvs, 1))
+    ground(tvs, baseline=gnd_y)
+    wire((cin_x, rail_y), pin(cin, 1))
+    ground(cin, baseline=gnd_y)
+    en = pin(ldo, 3)
+    wire((en_x, rail_y), (en_x, en[1]), en)
+    ground(ldo, baseline=gnd_y)
+    d.no_connect(ldo.pin(4))
+
+    cout = capacitor(2, cout_x, shunt_y, "2.2uF")
+    pr = resistor(30, 66, rail_y, "1k", 90)
+    led = part("D9", S_LED, led_x, shunt_y, "PWR_LED_GREEN", FP["PWR_LED"], rot=90,
+               fields=((9, -1), (9, 1)))
+    rail(pin(ldo, 5), (cout_x, rail_y), pin(pr, 1))
+    power("+3V3", (cout_x, rail_y))
+    wire((cout_x, rail_y), pin(cout, 1))
+    ground(cout, baseline=gnd_y)
+    wire(pin(pr, 2), (led_x, rail_y), pin(led, 2))
+    label("PWRLED", (led_x, rail_y), left=True)
+    ground(led, 1, baseline=gnd_y)
+
+    # B1 includes both rows of support circuits and the package below them.
+    # All support coordinates are relative to the top of the panel, not to U1.
+    core_x, core_y = (middle + right) // 2, 117
+    right_bank = middle + 54
+    top_bus, top_parts, top_return = 12, 17, 22
+    low_bus, low_parts, low_return = 40, 45, 50
+    panel("B1   STM32F446  /  LQFP64 top view", middle, top)
+    origin(core_x, core_y)
+    mcu = part("U1", S_MCU, 0, 0, "STM32F446RET6", FP["MCU"],
+               fields=((0, -2), (0, 1)))
+
+    # VDD and reset above the crystal and analog supply filter.
+    origin(middle, top)
+    bypass_x = (8, 20, 32, 44)
+    mid_tap = (bypass_x[0] + bypass_x[-1]) // 2
+    bulk_x = 54
+    taps = sorted((*bypass_x, mid_tap, bulk_x))
+    rail(*[(x, top_bus) for x in taps])
+    power("+3V3", (mid_tap, top_bus))
+    for n, x in [*enumerate(bypass_x, 3), (28, bulk_x)]:
+        c = capacitor(n, x, top_parts, "4.7uF" if n == 28 else "100nF")
+        wire((x, top_bus), pin(c, 1))
+        wire(pin(c, 2), (x, top_return))
+    rail(*[(x, top_return) for x in taps])
+    power("GND", (mid_tap, top_return))
+
+    # All supply pins are visible and explicitly wired, including all four VSS.
+    origin(core_x, core_y)
+    for n, net, reach, rot in (
+            (1, '+3V3', 9, 0), (12, 'GND', 5, 270), (13, 'VDDA', 13, 0),
+            (18, 'GND', 3, 0), (19, '+3V3', 9, 180), (31, 'GND', 3, 0),
+            (32, '+3V3', 6, 180), (47, 'GND', 12, 90), (48, '+3V3', 12, 0),
+            (63, 'GND', 10, 180), (64, '+3V3', 13, 0)):
+        p = x, y = pin(mcu, n)
+        dx, dy = mcu.pin_out_dir(n)
+        end = (x+dx*reach, y+dy*reach)
+        wire(p, end)
+        d.power(net, *point(end), rot=rot)
+
+    # In the right bank R31/FB1 share a column, as do R4/C8 and R5/C9.
+    origin(right_bank, top)
+    src_x, series_x, reset_x, boot0_x, boot1_x = 4, 14, 24, 36, 48
+    bead = part("FB1", S_FBEAD, series_x, low_bus, "FB 600R@100MHz", FP["FB"], rot=90,
+                fields=((0, -5), (0, -3)))
+    wire((src_x, low_bus), pin(bead, 1))
+    power("+3V3", (src_x, low_bus))
+    rail(pin(bead, 2), (boot0_x, low_bus), (boot1_x, low_bus))
+    power("VDDA", (boot0_x, low_bus))
+    d.pwr_flag(*point((boot1_x, low_bus)))
+    dot((boot1_x, low_bus))
+    for x, n, val in ((boot0_x, 8, "1uF"), (boot1_x, 9, "100nF")):
+        c = capacitor(n, x, low_parts, val)
+        wire((x, low_bus), pin(c, 1))
+        wire(pin(c, 2), (x, low_return))
+    mid_tap = (boot0_x + boot1_x) // 2
+    rail((boot0_x, low_return), (mid_tap, low_return), (boot1_x, low_return))
+    power("GND", (mid_tap, low_return))
+
+    reset_r = resistor(31, series_x, top_bus, "10k", 90, fields=((-2, -2), (2, -2)))
+    reset_c = capacitor(12, reset_x, top_parts, "100nF")
+    wire((src_x, top_bus), pin(reset_r, 1))
+    wire(pin(reset_r, 2), (reset_x, top_bus), pin(reset_c, 1))
+    label("NRST", (reset_x, top_bus), left=True)
+    ground(reset_c, baseline=top_return)
+    power("+3V3", (src_x, top_bus))
+    for n, x, net in ((4, boot0_x, "BOOT0"), (5, boot1_x, "ULPI_D4")):
+        pull = resistor(n, x, top_parts, "10k")
+        start = (x-7, top_bus)
+        wire(start, (x, top_bus), pin(pull, 1))
+        label(net, start)
+        ground(pull, baseline=top_return)
+
+    dual.shared_clock(d, middle, top)
+
+    origin(core_x, core_y)
+    vcap = pin(mcu, 30)
+    c7 = capacitor(7, vcap[0], vcap[1]+9, "4.7uF", fields=((11, -1), (11, 1)))
+    wire(vcap, pin(c7, 1))
+    ground(c7)
+
+    # Board names follow the package pin axes; silicon names stay inside U1.
+    for n, name in dual.MCU_NETS.items():
+        pin_label(mcu, n, name, size=1.05, reach=9 if mcu.pin_out_dir(n)[1] else 12,
+                  color=USB_INK if name in ('USB_DN', 'USB_DP', 'FS_DN', 'FS_DP') else SIGNAL_INK)
+    for n in (2, 3, 4, 6, 41, 50, 62):
+        d.no_connect(mcu.pin(n))
+
+    panel("B2   SPI NOR flash", middle, lower)
+    flash = part("U2", S_W25, 39, 25, FLASH_MPN, FP["FLASH"],
+                 fields=((11, 8), (11, 10)))
+    bypass = capacitor(14, 50, 16, "100nF")
+    cs = resistor(7, 23, 13, "10k")
+    rail((23, 8), (39, 8), (50, 8))
+    wire((23, 8), pin(cs, 1))
+    wire((39, 8), pin(flash, 8))
+    wire((50, 8), pin(bypass, 1))
+    power("+3V3", (39, 8))
+    ground(bypass)
+    ground(flash, 4)
+    wire(pin(flash, 9), pin(flash, 4))  # WSON exposed pad to device ground.
+    dot(pin(flash, 4))
+    label_x = 15  # Common left edge for all six signal names.
+    rail((label_x, 19), (23, 19), pin(flash, 1))
+    label("FLASH_CS", (label_x, 19), size=1.05)
+    wire(pin(cs, 2), (23, 19))
+    for n, name in ((6, "SPI3_SCK"), (5, "SPI3_MOSI"), (2, "SPI3_MISO")):
+        p = pin(flash, n)
+        wire(p, (label_x, p[1]))
+        label(name, (label_x, p[1]), size=1.05)
+
+    # Straight pull-ups on the WP# and HOLD# pin rows; fields face outward.
+    supply_taps = []
+    for rn, n, name, field_y in ((8, 3, "FLASH_WP", -2), (9, 7, "FLASH_HOLD", 2)):
+        p = pin(flash, n)
+        y = p[1]
+        pull = resistor(rn, 9, y, "10k", 90, fields=((-2, field_y), (2, field_y)))
+        supply_taps.append((4, y))
+        wire(supply_taps[-1], pin(pull, 1))
+        wire(pin(pull, 2), p)
+        label(name, (label_x, y))
+    wire(*supply_taps)
+    power("+3V3", supply_taps[0])
+    dot(supply_taps[0])
+
+    panel("A4   Factory SWD  /  USART3", left, bottom_row)
+    service = part("J6", S_C2X3, 20, 17, "FACTORY", FP["SERVICE"],
+                   dnp=True, in_bom=False, in_pos_files=False, fields=((0, -8), (0, -6)))
+    # All six contacts exit horizontally; the ground bars face out, clear of pin 4.
+    reach = 10
+    for net, rot in (("+3V3", 0), ("GND", 90)):
+        n = J6_PINS[net]
+        x, y = pin(service, n)
+        dx, _ = service.pin_out_dir(n)
+        end = (x + dx*reach, y)
+        wire((x, y), end)
+        d.power(net, *point(end), rot=rot)
+    for name in ("MCU_SWCLK", "MCU_SWDIO"):
+        pin_label(service, J6_PINS[name], name, size=1.05, reach=reach)
+    # Both console contacts are on the right; stagger the two resistor drops.
+    for rn, signal, rx, direction in ((25, "CON_TX", 34, 1), (26, "CON_RX", 28, -1)):
+        contact = signal + "_J"
+        x, y = pin(service, J6_PINS[contact])
+        tap, end = (rx, y), (x + reach + 3, y)
+        rail((x, y), tap, end)
+        label(contact, end, left=True, size=1.05)
+        r = resistor(rn, rx, 24, INTERFACE_SERIES_OHMS[f"R{rn}"], 180,
+                     fields=((direction*5, -1), (direction*5, 1)))
+        wire(tap, pin(r, 2))
+        end = (rx + direction*6, 28)
+        wire(pin(r, 1), (rx, 28), end)
+        label(signal, end, left=direction > 0, size=1.05)
+    note("Pin 1: sense only.", 2, 9)
+
+    panel("A5   RGB status  /  SPI2", rgb_x, bottom_row)
+    rgb = part("D8", S_RGB, 22, 18, STATUS_MPN, FP["RGB"], fields=((-11, -8), (-11, -6)))
+    bypass = capacitor(29, 36, 18, "100nF", fields=((6, -1), (6, 1)))
+    pin_label(rgb, 3, "SPI2_MOSI", reach=12)
+    d.no_connect(rgb.pin(1))  # Single pixel, no downstream device.
+    for led_pad, cap_pad, y in ((4, 1, 10), (2, 2, 26)):
+        wire(pin(rgb, led_pad), (22, y), (28, y), (36, y), pin(bypass, cap_pad))
+        dot((28, y))
+    power("+3V3", (28, 10))
+    status_ground = point((28, 26))
+
+    panel("B3   UART activity", 161, lower)
+    for i, name in enumerate(("TX1", "RX1", "TX2", "RX2")):
+        y = 13 + i*9
+        led = part(f"D{10+i}", S_LED, 14, y, f"LED_{name}", FP["LED"],
+                   fields=((4, -5), (4, -3)))
+        r = resistor(32+i, 34, y, "1.3k", 270)
+        pin_label(led, 1, f"LED_{name}", reach=9)
+        wire(pin(led, 2), pin(r, 2))
+        label(f"ACT_{name}_A", (19, y))
+        wire(pin(r, 1), (45, y))
+    rail(*[(45, 13+i*9) for i in range(4)])
+    power("+3V3", (45, 13))
+    dot((45, 13))
+
+    def protection(ref, x, y):
+        # Four taps on the top edge: the array is a shunt, never a series IC.
+        array = part(ref, S_SRV, x, y, "SRV05-4", FP["SOT236"],
+                     fields=((17, -1), (17, 1)))
+        power("+3V3", pin(array, 5))
+        power("GND", pin(array, 2))
+        return array
+
+    def interface_resistor(n, x, y, rot):
+        return resistor(n, x, y, INTERFACE_SERIES_OHMS[f"R{n}"], rot, fields=((-3, -1), (3, -1)))
+
+    def protected_lane(rn, signal, net, connector_pin, array_pin, *, resistor_x,
+                       label_x, reverse=False, jog=None):
+        # Default to the actual contact row. Only J2's UART pairs step outward
+        # to clear its middle ground symbol. The array remains a visible shunt.
+        y = connector_pin[1] + (jog[1] if jog else 0)
+        r = interface_resistor(rn, resistor_x, y, 270 if reverse else 90)
+        pin_label(r, 1, signal)
+        tap = (array_pin[0], y)
+        end = (jog[0], y) if jog else connector_pin
+        rail(pin(r, 2), tap, end)
+        wire(tap, array_pin)
+        if jog:
+            wire(end, (end[0], connector_pin[1]), connector_pin)
+        label(net, (label_x, y), size=1.08)
+
+    panel("C1   Target UART, SWD and power", right, top)
+    note("3.3 V I/O only; share GND with target.", 2, 10)
+    target = part("J2", S_C2X6, 54, 26, "TARGET_2x6_STRADDLE", FP["STRADDLE"],
+                  in_pos_files=False, fields=((0, -14), (0, -12)))
+    uart_esd = protection("D3", 29, 46)
+    swd_esd = protection("D2", 82, 46)
+    d.no_connect(swd_esd.pin(6))
+    target_rails = {}
+    lanes = {
+        # Resistor, array pad, optional (elbow x, offset from contact row).
+        "TX2": (13, 4, (48, -2)), "RX2": (14, 6, (45, -2)),
+        "TX1": (15, 1, (45, 2)), "RX1": (16, 3, (48, 2)),
+        "T_SWCLK": (10, 3, None), "T_SWDIO": (11, 4, None), "T_nRESET": (12, 1, None),
     }
-    for pin, net in right.items():
-        auto_label(u1, pin, net)
-    # unused pins -> no-connect (ER-10)
-    for pin in ("2", "3", "4", "51", "52",
-                "53", "54", "23", "50", "55", "56", "57", "58", "59"):
-        nc(u1, pin)
-
-    # decoupling bank
-    d.text("DECOUPLING", g(252), g(52), size=1.5)
-    for i, ref in enumerate(("C3", "C4", "C5", "C6")):
-        vert_rc(ref, S_C, g(252 + i * 8), g(60), "100nF", "Capacitor_SMD:C_0402_1005Metric", "+3V3")
-    c7 = vert_rc("C7", S_C, g(252), g(74), "2.2uF", FP["C"], "VCAP")
-    # VDDA filter
-    fb1 = d.place("FB1", S_FBEAD, g(262), g(74), rot=90, value="FB 600R@100MHz",
-                  footprint=FP["FB"], props=PARTS["FB1"])
-    auto_pwr(fb1, "1", net="+3V3")
-    pfb = fb1.pin("2")
-    pfb1 = (round(pfb[0] + g(2), 4), pfb[1])
-    d.wire(pfb, pfb1)
-    d.label_right("VDDA", pfb1, shape="passive")
-    d.wire(pfb1, (pfb1[0], round(pfb1[1] - g(2), 4)))
-    d.pwr_flag(pfb1[0], round(pfb1[1] - g(2), 4))
-    d.junction(pfb1)
-    c8 = vert_rc("C8", S_C, g(274), g(74), "1uF", FP["C"], "VDDA")
-    c9 = vert_rc("C9", S_C, g(282), g(74), "100nF", "Capacitor_SMD:C_0402_1005Metric", "VDDA")
-
-    # ================= crystal =================
-    d.text("HSE 16MHz", g(150), g(60), size=1.5)
-    x1 = d.place("X1", S_XTAL, g(158), g(67), value="16MHz 3225 CL=12pF",
-                 footprint=FP["XTAL"], value_at=(g(158), g(72)),
-                 props=PARTS["X1"])
-    auto_label(x1, "1", "OSC_XO", shape="passive")
-    auto_label(x1, "3", "OSC_IN", shape="passive")
-    auto_gnd(x1, "2")
-    auto_gnd(x1, "4")
-    r6 = series_r("R6", g(158), g(77), "OSC_XO", "OSC_OUT", value="0")
-    c10 = vert_rc("C10", S_C, g(166), g(86), "18pF", FP["C"], "OSC_IN")
-    c11 = vert_rc("C11", S_C, g(150), g(86), "18pF", FP["C"], "OSC_XO")
-
-    # ================= boot / reset =================
-    d.text("BOOT & RESET", g(150), g(96), size=1.5)
-    r4 = vert_rc("R4", S_R, g(152), g(104), "10k", FP["R"], "BOOT0")
-    r5 = vert_rc("R5", S_R, g(180), g(104), "10k", FP["R"], "BOOT1")
-    c12 = vert_rc("C12", S_C, g(152), g(120), "100nF", "Capacitor_SMD:C_0402_1005Metric", "NRST")
-    vert_rc("R31", S_R, g(170), g(120), "10k", FP["R"], "+3V3", bottom="NRST")
-
-    # ================= SPI NOR =================
-    d.text("SPI NOR FLASH (norflash0)", g(108), g(150), size=2.0)
-    u2 = d.place("U2", S_W25, g(120), g(166), value="W25Q64JVSSIQ",
-                 footprint=FP["FLASH"], props=PARTS["U2"])
-    auto_label(u2, "1", "FLASH_CS")
-    auto_label(u2, "2", "SPI2_MISO")
-    auto_label(u2, "5", "SPI2_MOSI")
-    auto_label(u2, "6", "SPI2_SCK")
-    auto_label(u2, "3", "FLASH_WP", shape="passive")
-    auto_label(u2, "7", "FLASH_HOLD", shape="passive")
-    auto_pwr(u2, "8", net="+3V3")
-    auto_gnd(u2, "4")
-    r7 = vert_rc("R7", S_R, g(146), g(160), "10k", FP["R"], "+3V3",
-                 bottom="FLASH_CS")
-    r8 = vert_rc("R8", S_R, g(158), g(160), "10k", FP["R"], "+3V3",
-                 bottom="FLASH_WP")
-    r9 = vert_rc("R9", S_R, g(170), g(160), "10k", FP["R"], "+3V3",
-                 bottom="FLASH_HOLD")
-    c14 = vert_rc("C14", S_C, g(146), g(174), "100nF", "Capacitor_SMD:C_0402_1005Metric", "+3V3")
-
-    # ================= LEDs =================
-    d.text("STATUS RGB (PC0/1/2 active-low) + POWER LED", g(24), g(150),
-           size=2.0)
-    d8 = d.place("D8", S_RGB, g(32), g(166), value="RGB_CA",
-                 footprint=FP["RGB"], props=PARTS["D8"])
-    auto_pwr(d8, "4", net="+3V3")
-    auto_label(d8, "1", "RGB_RK", shape="passive")
-    auto_label(d8, "2", "RGB_GK", shape="passive")
-    auto_label(d8, "3", "RGB_BK", shape="passive")
-    r27 = series_r("R27", g(64), g(162), "RGB_RK", "LED1", value="620")
-    r28 = series_r("R28", g(64), g(166), "RGB_GK", "LED2", value="150")
-    r29 = series_r("R29", g(64), g(170), "RGB_BK", "LED3", value="150")
-    r30 = vert_rc("R30", S_R, g(88), g(162), "1k", FP["R"], "+3V3",
-                  bottom="PWRLED")
-    d9 = d.place("D9", S_LED, g(88), g(174), rot=90, value="PWR_LED_GREEN",
-                 footprint=FP["LED"], props=PARTS["D9"])
-    # LED: pin1=K, pin2=A ; rot90 -> A up, K down
-    auto_label(d9, "2", "PWRLED", shape="passive")
-    auto_gnd(d9, "1")
-
-    # ================= target interfaces =================
-    d.text("TARGET: SIGNALS 3V3 / PROTECTED 3V3 + 5V OUTPUTS", g(324), g(20))
-
-    # ---- J2 SWD
-    d.text("TARGET SWD -> J2 BACK", g(330), g(30), size=1.5)
-    series_r("R10", g(336), g(36), "T_SWCLK", "T_SWCLK_J")
-    series_r("R11", g(336), g(40), "T_SWDIO", "T_SWDIO_J")
-    series_r("R12", g(336), g(44), "T_nRESET", "T_nRESET_J")
-    j2 = d.place("J2", S_C2X6, g(410), g(44), value="TARGET_2x6_STRADDLE",
-                 footprint=FP["STRADDLE"], value_at=(g(410), g(60)))
-    for pin, net, _face, _label in J2_PINS:
-        auto_label(j2, str(pin), net, shape="passive")
-    d2 = d.place("D2", S_SRV, g(340), g(58), value="SRV05-4",
-                 footprint=FP["SOT236"], value_at=(g(352), g(67)),
-                 props=PARTS["D2"])
-    auto_label(d2, "1", "T_SWCLK_J", shape="passive")
-    auto_label(d2, "3", "T_SWDIO_J", shape="passive")
-    auto_label(d2, "4", "T_nRESET_J", shape="passive")
-    nc(d2, "6")
-    auto_pwr(d2, "5", net="+3V3")
-    auto_gnd(d2, "2")
-
-    # ---- J3 dual UART
-    d.text("DUAL UART -> J2 FRONT", g(330), g(74), size=1.5)
-    series_r("R13", g(336), g(80), "A_TX", "A_TX_J")
-    series_r("R14", g(336), g(84), "A_RX", "A_RX_J")
-    series_r("R15", g(336), g(88), "B_TX", "B_TX_J")
-    series_r("R16", g(336), g(92), "B_RX", "B_RX_J")
-    d3 = d.place("D3", S_SRV, g(340), g(104), value="SRV05-4",
-                 footprint=FP["SOT236"], value_at=(g(352), g(113)),
-                 props=PARTS["D3"])
-    auto_label(d3, "1", "A_TX_J", shape="passive")
-    auto_label(d3, "3", "A_RX_J", shape="passive")
-    auto_label(d3, "4", "B_TX_J", shape="passive")
-    auto_label(d3, "6", "B_RX_J", shape="passive")
-    auto_pwr(d3, "5", net="+3V3")
-    auto_gnd(d3, "2")
-
-    # ---- J4 GPIO
-    d.text("J3 / J4 OPTIONAL GPIO HEADERS", g(330), g(120), size=1.5)
-    for i in range(8):
-        series_r(f"R{17 + i}", g(336), g(126 + 4 * i),
-                 f"TGPIO{i}", f"TGPIO{i}_J")
-    for ref, start, y in (("J3", 0, 128), ("J4", 4, 146)):
-        j = d.place(ref, S_C1X4, g(405), g(y), value=f"GPIO_{start}_{start+3}",
-                    footprint=FP["H1X4"], dnp=True, value_at=(g(405), g(y+9)))
-        for i in range(4):
-            auto_label(j, str(i+1), f"TGPIO{start+i}_J", shape="passive")
-    d4 = d.place("D4", S_SRV, g(340), g(162), value="SRV05-4",
-                 footprint=FP["SOT236"], value_at=(g(352), g(171)),
-                 props=PARTS["D4"])
-    # Each GPIO ESD array protects the four holes on one long edge.
-    for k, i in (("1", 0), ("3", 1), ("4", 2), ("6", 3)):
-        auto_label(d4, k, f"TGPIO{i}_J", shape="passive")
-    auto_pwr(d4, "5", net="+3V3")
-    auto_gnd(d4, "2")
-    d5 = d.place("D5", S_SRV, g(388), g(162), value="SRV05-4",
-                 footprint=FP["SOT236"], value_at=(g(400), g(171)),
-                 props=PARTS["D5"])
-    for k, i in (("1", 4), ("3", 5), ("4", 6), ("6", 7)):
-        auto_label(d5, k, f"TGPIO{i}_J", shape="passive")
-    auto_pwr(d5, "5", net="+3V3")
-    auto_gnd(d5, "2")
-
-    # ---- J5 console
-    d.text("J5 FW CONSOLE (USART2 115200)", g(330), g(180), size=1.5)
-    series_r("R25", g(336), g(186), "CON_TX", "CON_TX_J")
-    series_r("R26", g(336), g(190), "CON_RX", "CON_RX_J")
-    j5 = d.place("J5", S_C1X3, g(368), g(188), value="CONSOLE",
-                 footprint=FP["CONSOLE"], dnp=True, in_bom=False, value_at=(g(368), g(195)),
-                 props=PARTS["J5"])
-    auto_label(j5, "1", "CON_TX_J", shape="passive")
-    auto_label(j5, "2", "CON_RX_J", shape="passive")
-    auto_gnd(j5, "3")
-    d6 = d.place("D6", S_SRV, g(340), g(204), value="SRV05-4",
-                 footprint=FP["SOT236"], value_at=(g(352), g(213)),
-                 props=PARTS["D6"])
-    auto_label(d6, "1", "CON_TX_J", shape="passive")
-    auto_label(d6, "3", "CON_RX_J", shape="passive")
-    nc(d6, "4")
-    nc(d6, "6")
-    auto_pwr(d6, "5", net="+3V3")
-    auto_gnd(d6, "2")
-
-    # ---- J6 factory SWD + ROM boot and reset contacts
-    d.text("J6 FACTORY SWD / ROM RECOVERY (pogo contacts)", g(330), g(222), size=1.5)
-    j6 = d.place("J6", S_C2X3, g(365), g(236), value="FACTORY",
-                 footprint=FP["SERVICE"], dnp=True, in_bom=False,
-                 value_at=(g(365), g(246)))
-    auto_pwr(j6, "1", net="+3V3")
-    auto_label(j6, "2", "GND", shape="passive")
-    for pin, net in (("3", "MCU_SWDIO"), ("4", "MCU_SWCLK"), ("5", "NRST"), ("6", "BOOT0")):
-        auto_label(j6, pin, net)
-
-    # ================= test points =================
-    d.text("TEST POINTS", g(24), g(196), size=1.5)
-    tps = [("TP1", "VBUS"), ("TP6", "USB_DP"), ("TP7", "USB_DM")]
-    for i, (ref, net) in enumerate(tps):
-        tp = d.place(ref, S_TP, g(24 + i * 10), g(202), value=net,
-                     footprint=FP["TP"], value_hide=True, in_bom=False)
-        p0 = tp.pin("1")
-        dx, dy = tp.pin_out_dir("1")
-        p1 = (round(p0[0] + dx * g(2), 4), round(p0[1] + dy * g(2), 4))
-        d.wire(p0, p1)
-        if net in ("VBUS", "+3V3"):
-            d.power(net, p1[0], p1[1], rot=180 if dy == 1 else 0)
-        elif net == "GND":
-            d.power("GND", p1[0], p1[1], rot=0 if dy == 1 else 180)
+    for n, net, face, _ in J2_PINS:
+        p = pin(target, n)
+        if net == "GND":
+            # Fan the wider ground bars clear of the neighbouring 100 mil pin rows.
+            dx, dy, rot = (-10, 0, 270) if n == 5 else (0, 3, 0)
+            end = (p[0]+dx, p[1]+dy)
+            wire(p, end)
+            d.power(net, *point(end), rot=rot)
+        elif net in ("+3V3", "VBUS"):
+            # VBUS exits above pin 2; the 3V3 drop crosses the signal rows
+            # beyond their labels, without junctions.
+            end = (70, 35) if net == "+3V3" else (68, 17)
+            wire(p, (end[0], p[1]), end)
+            target_rails[net] = point(end)
         else:
-            d.label_right(net, p1, shape="passive")
+            signal = net.removesuffix("_J")
+            rn, ep, jog = lanes[signal]
+            front = face == "F"
+            protected_lane(rn, signal, net, p, pin(uart_esd if front else swd_esd, ep),
+                           resistor_x=15 if front else 95, label_x=39 if front else 62,
+                           reverse=not front, jog=jog)
 
-    # ================= activity indicators =================
-    d.text("UART ACTIVITY: independent GPIO, active low", g(24), g(222), size=1.5)
-    for i, name in enumerate(("A_TX", "A_RX", "B_TX", "B_RX")):
-        x = g(30 + i*24)
-        net = f"ACT_{name}_A"
-        vert_rc(f"R{32+i}", S_R, x, g(232), "1.3k", FP["R"], "+3V3", bottom=net)
-        led = d.place(f"D{10+i}", S_LED, x, g(246), rot=90, value=f"LED_{name}", footprint=FP["LED"])
-        auto_label(led, "2", net, shape="passive")
-        auto_label(led, "1", f"LED_{name}")
+    # Both rows use the same physical projection, not a mirrored rear view.
+    note("J2 pinout: top to bottom as viewed from the front, USB on the left.", 2, 58)
+    for face, y, caption in (("F", 62, "J2 front / odd"), ("B", 66, "J2 back / even")):
+        note(caption, 2, y)
+        for n, _, side, marking in J2_PINS:
+            if side == face:
+                note(f"{n}: {marking}", 18+15*((n-1)//2), y)
 
-    # ================= protected target supplies =================
-    d.text("TARGET POWER: independent limiting / reverse protection", g(142), g(200), size=1.5)
-    for ref, supply, output, x, rref, rval, cstart in (
-        ("U4", "+3V3", "+3V3_OUT", 166, "R36", "226k", 15),
-        ("U5", "VBUS_P", "+5V_OUT", 250, "R37", "147k", 17),
-    ):
-        sw = d.place(ref, S_PSW, g(x), g(222), value="TPS2553DBVR", footprint=FP["SOT236"],
-                     value_at=(g(x), g(212)))
-        auto_label(sw, "1", supply, shape="passive")
-        auto_gnd(sw, "2")
-        auto_label(sw, "3", "PWR_OUT_EN")
-        nc(sw, "4")  # Autonomous current limiting and thermal auto-retry.
-        auto_label(sw, "5", f"{ref}_ILIM", shape="passive")
-        auto_label(sw, "6", output, shape="passive")
-        vert_rc(rref, S_R, g(x+22), g(241), rval, FP["R"], f"{ref}_ILIM")
-        vert_rc(f"C{cstart}", S_C, g(x-14), g(243), "100nF", "Capacitor_SMD:C_0402_1005Metric", supply)
-        vert_rc(f"C{cstart+1}", S_C, g(x+4), g(243), "100nF", "Capacitor_SMD:C_0402_1005Metric", output)
-    vert_rc("R38", S_R, g(210), g(222), "10k", FP["R"], "PWR_OUT_EN")
-    d.text("J6 carries 3V3 reference, GND, own SWD, NRST and BOOT0. No buttons.", g(24), g(278), size=1.5)
-    d.text("Output targets: 3V3 100mA / 5V 150mA; USB configured only. Prototype validation required.", g(24), g(284), size=1.5)
+    # Align the two GPIO resistor banks, shunt arrays and J3/J4 contacts.
+    lane_x, name_x, array_x, header_x = 27, 33, 51, 79
+    header_y = 14
+    for (ref, first), row in zip(GPIO_BANKS, (gpio_a, gpio_b)):
+        panel(f"C{2+first//4}   GPIO {first}–{first+3}  /  optional header", right, row)
+        header = part(ref, S_C1X4, header_x, header_y, f"GPIO_{first}_{first+3}", FP["H1X4"],
+                      dnp=True, fields=((7, -1), (7, 1)))
+        array = protection(f"D{4+first//4}", array_x, header_y+11)
+        for i, ep in enumerate((6, 4, 1, 3) if first == 0 else (1, 3, 4, 6)):
+            signal = f"TGPIO{first+i}"
+            protected_lane(17+first+i, signal, signal+"_J", pin(header, i+1), pin(array, ep),
+                           resistor_x=lane_x, label_x=name_x)
 
+    # Append these two symbols without renumbering the other power references.
+    for net, rot in (("+3V3", 180), ("VBUS", 0)):
+        d.power(net, *target_rails[net], rot=rot)
+    d.power("GND", *status_ground)  # New D8 return; preserve existing power references.
+
+    panel("A3   USB3300  /  HS PHY", left, regulator_end)
+    dual.phy_panel(d, left, regulator_end)
+    if previous:
+        d.preserve_instances(previous)
+    d.embed_worksheet(os.path.join(HW, 'ailink-schematic.kicad_wks'))
     return d
 
 
 if __name__ == "__main__":
-    doc = build()
     out = os.path.join(HW, "ailink.kicad_sch")
+    project = json.loads((Path(HW)/'ailink.kicad_pro').read_text())
+    sheet_uuid = next(s['uuid'] for s in project['schematic']['top_level_sheets']
+                      if s['filename'] == os.path.basename(out))
+    doc = build(out if os.path.isfile(out) else None, sheet_uuid=sheet_uuid)
+    if doc.uuid != sheet_uuid:
+        raise ValueError('Top-level sheet UUID does not match the KiCad project')
     doc.save(out)
-    print("wrote", os.path.abspath(out))
-    print("symbols:", len([i for i in doc.items if i[0] == "symbol"]))
+    print('wrote', out)

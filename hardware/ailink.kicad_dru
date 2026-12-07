@@ -1,0 +1,10 @@
+(version 1)
+
+# The eight PTH GPIO pads may approach the CNC-routed outline to 0.25 mm.
+(rule "J3/J4 GPIO PTH to routed edge"
+  (condition "A.Type == 'Pad' && A.isPlated() && (A.memberOfFootprint('J3') || A.memberOfFootprint('J4')) && (A.Pad_Number == '1' || A.Pad_Number == '2' || A.Pad_Number == '3' || A.Pad_Number == '4')")
+  (constraint edge_clearance (min 0.25mm)))
+
+(rule "J6 outer service contacts to routed edge"
+  (condition "A.Type == 'Pad' && A.memberOfFootprint('J6') && (A.Pad_Number == '1' || A.Pad_Number == '3' || A.Pad_Number == '5')")
+  (constraint edge_clearance (min 0.25mm)))

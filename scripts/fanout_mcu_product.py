@@ -11,7 +11,7 @@ def main():
     board = pcbnew.LoadBoard(pc.PCB)
     geometry = Geometry(board)
     fp = pc.footprint_by_ref(board, "U1")
-    # Hand-routed nets keep their own escapes (OSC_XO has no U1 pad anyway).
+    # The USB and shared reference paths keep their own escapes.
     pads = [
         pad
         for pad in fp.Pads()
@@ -19,10 +19,12 @@ def main():
         and not pad.GetNetname().startswith("unconnected")
         and pad.GetNetname() not in PROTECTED_NETS
     ]
-    # The crowded west USB/SPI row has fewer escape alternatives.
-    pads.sort(key=lambda pad: (0 if 33 <= int(pad.GetNumber()) <= 48 else 1, int(pad.GetNumber())))
+    # Prioritise the west row beside the USB escape, regardless of U1 rotation.
+    min_x = min(p.GetPosition().x for p in fp.Pads())
+    pads.sort(key=lambda pad: (pad.GetPosition().x != min_x, int(pad.GetNumber())))
     failed = []
     for pad in pads:
+        width = pc.pad_escape_width(board, pad)
         pos = pad.GetPosition()
         x, y = pc.to_mm(pos.x), pc.to_mm(pos.y)
         if abs(x - MCU_CENTER[0]) > abs(y - MCU_CENTER[1]):
@@ -38,9 +40,9 @@ def main():
                 continue
             if not geometry.free_via(pad.GetNetname(), end):
                 continue
-            if not geometry.free_track(pad.GetNetname(), pcbnew.F_Cu, pos, end, 0.15):
+            if not geometry.free_track(pad.GetNetname(), pcbnew.F_Cu, pos, end, width):
                 continue
-            for t in pc.add_track(board, pad.GetNet(), pcbnew.F_Cu, (pos, end), 0.15, locked=True):
+            for t in pc.add_track(board, pad.GetNet(), pcbnew.F_Cu, (pos, end), width, locked=True):
                 geometry.add(t)
             geometry.add(pc.add_via(board, pad.GetNet(), end, 0.5, 0.3, locked=True))
             print(

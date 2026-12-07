@@ -10,14 +10,20 @@ KICAD_SYMBOL_DIR = "/usr/share/kicad/symbols"
 
 _lib_cache = {}
 
+# Project symbols with MB1137-blue body graphics. Keep their original short
+# names and pins; the library nickname distinguishes them from the stock parts.
+BLUE_BODY_SOURCES = {'R_US': 'Device', 'C': 'Device', 'D_TVS': 'Device',
+                     'LED': 'Device', 'LED_RGBA': 'Device'}
+
 
 def load_library(lib_nickname):
     if lib_nickname in _lib_cache:
         return _lib_cache[lib_nickname]
-    if lib_nickname == "ailink":
-        path = os.path.join(os.path.dirname(__file__), "..", "hardware", "lib", "ailink.kicad_sym")
+    if lib_nickname in ("ailink", "ST_Nucleo"):
+        directory = os.path.join(os.environ.get('AILINK_HW', os.path.join(os.path.dirname(__file__), '..', 'hardware')), 'lib')
     else:
-        path = os.path.join(KICAD_SYMBOL_DIR, lib_nickname + ".kicad_sym")
+        directory = KICAD_SYMBOL_DIR
+    path = os.path.join(directory, lib_nickname + ".kicad_sym")
     with open(path) as f:
         tree = sexp.parse(f.read())
     symbols = {}
@@ -80,6 +86,24 @@ def get_symbol(lib_nickname, name, embed_name=None, value=None, extra_props=None
                 if str(p[1]) == k:
                     p[2] = v
     return node
+
+
+def blue_body_symbol(name):
+    """Project library definition; only change strokes, not pin or field styles."""
+    symbol = get_symbol(BLUE_BODY_SOURCES[name], name, embed_name=name)
+    for unit in find_all(symbol, 'symbol'):
+        for shape in unit:
+            if not isinstance(shape, list):
+                continue
+            stroke = find(shape, 'stroke')
+            fill = find(shape, 'fill')
+            if stroke is None or (fill and find(fill, 'type')[1] == 'background'):
+                continue  # RGB package frame still follows the IC outline/body theme.
+            color = find(stroke, 'color')
+            if color is not None:
+                stroke.remove(color)
+            stroke.append([Sym('color'), 0, 0, 255, 1])
+    return symbol
 
 
 def get_pins(sym_expr):
