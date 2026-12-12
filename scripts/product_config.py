@@ -96,7 +96,7 @@ def product_footprint_id(source):
 # Protected copper regions. Callers inflate these by their own clearance; the
 # base rectangles are the physical objects, not routing margins.
 USB_REAR_GND_WINDOW = (104.6, 106.6, 116.8, 113.2)    # D1 → selectors → rear PHY
-CLOCK_REAR_GND_WINDOW = (116.82, 111.65, 120.2, 117.8)  # Y1/XI → PH0; +3V3 passes below
+CLOCK_REAR_GND_WINDOW = (116.5, 111.65, 120.2, 117.8)  # overlap USB GND; keep copper beside PH0 via
 REAR_REFERENCE_WINDOWS = (USB_REAR_GND_WINDOW, CLOCK_REAR_GND_WINDOW)
 HSE_BODY = (117.70, 114.00, 121.10, 116.75)           # rear Y1 island (center 119.40, 115.375), including lands
 

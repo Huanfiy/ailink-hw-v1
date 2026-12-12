@@ -12,7 +12,7 @@ from product_config import (
     HEADER_Y,
     HSE_BODY,
     J2_PINS, UART_LED_PINS,
-    USB_NETS, USB_PAIRS, COPPER_CLEARANCE_MM,
+    USB_NETS, USB_PAIRS, PROTECTED_NETS, COPPER_CLEARANCE_MM,
     CLOCK_REAR_GND_WINDOW, USB_REAR_GND_WINDOW,
     contains,
     j2_row,
@@ -20,6 +20,31 @@ from product_config import (
 )
 
 FACE = {"F": pcbnew.F_Cu, "B": pcbnew.B_Cu}
+
+
+def missing_reference(rear, vias, zones, margin):
+    """Check the entire return band, including voids around unrelated drills."""
+    layer = pcbnew.In2_Cu
+    ground = pcbnew.SHAPE_POLY_SET()
+    for zone in zones:
+        ground.BooleanAdd(zone.GetFilledPolysList(layer))
+    missing = []
+    for net in PROTECTED_NETS:
+        band = pcbnew.SHAPE_POLY_SET()
+        for t in rear:
+            if t.GetNetname() == net:
+                t.TransformShapeToPolygon(band, pcbnew.B_Cu, pc.mm(margin), 1000, pcbnew.ERROR_OUTSIDE)
+        band.BooleanSubtract(ground)
+        # Only the trace's own transition may interrupt the reference (0.55 mm radius).
+        for via in vias:
+            if via.GetNetname() == net:
+                antipad = pcbnew.SHAPE_POLY_SET()
+                gap = pc.mm(.55) - via.GetWidth(layer) // 2
+                via.TransformShapeToPolygon(antipad, layer, gap, 1000, pcbnew.ERROR_INSIDE)
+                band.BooleanSubtract(antipad)
+        if band.OutlineCount():
+            missing.append(net)
+    return missing
 
 
 def main():
@@ -144,21 +169,33 @@ def main():
                     n.GetNetClassSlow().GetTrackWidth() != expected.get(n.GetNetname(), signal)]
     check(not bad_defaults, f'Effective netclass widths: 4/8/16 mil; wrong defaults: {bad_defaults}')
     bad_widths = set()
+    rail_joints, net_widths = {}, {}
     for t in tracks:
         if t.GetClass() == 'PCB_VIA':
             continue
         net = t.GetNetname()
+        width = t.GetWidth()
         if net in USB_NETS:
             allowed = (local,)
         elif net in main_nets | local_nets:
             allowed = (signal, local, main_rail)
-        elif net in CLOCK_NETS:
-            allowed = (signal, local)
         else:
             allowed = (signal, local)
-        if t.GetWidth() not in allowed:
-            bad_widths.add((net, t.GetWidth()))
+        if width not in allowed:
+            bad_widths.add((net, width))
+        # Power planes feed independent branches. Check their inline joints,
+        # but follow each signal and local supply across layer changes as well.
+        if net in main_nets or net == 'GND':
+            for p in (t.GetStart(), t.GetEnd()):
+                key = (net, t.GetLayerName(), pc.to_mm(p.x), pc.to_mm(p.y))
+                rail_joints.setdefault(key, []).append(width)
+        else:
+            net_widths.setdefault(net, set()).add(width)
     check(not bad_widths, f'Routed widths: USB 8 mil, 4/8/16 mil policy; off-policy (net, nm): {sorted(bad_widths)}')
+    steps = sorted(point for point, widths in rail_joints.items()
+                   if len(widths) == 2 and widths[0] != widths[1])
+    mixed = sorted(net for net, widths in net_widths.items() if len(widths) > 1)
+    check(not steps and not mixed, f'Continuous routed widths; rail steps: {steps}; mixed nets: {mixed}')
     # Ensure high-current VBUS & +3V3 trunks are actually 16 mil (small sense/fanout branches may be narrower).
     vbus_16 = [t for t in tracks if t.GetClass() != 'PCB_VIA' and t.GetNetname() == 'VBUS' and t.GetWidth() >= main_rail]
     p33_16 = [t for t in tracks if t.GetClass() != 'PCB_VIA' and t.GetNetname() == '+3V3' and t.GetWidth() >= main_rail]
@@ -220,9 +257,9 @@ def main():
         not any(t.GetClass() != "PCB_VIA" and t.GetLayer() == pcbnew.In1_Cu for t in tracks),
         "L2 ground reference has no signal tracks",
     )
-    rear = [t for t in tracks if t.GetNetname() in set(USB_NETS) | clock
+    rear = [t for t in tracks if t.GetNetname() in PROTECTED_NETS
             and t.GetClass() != 'PCB_VIA' and t.GetLayer() == pcbnew.B_Cu]
-    # Check physical reference directly beneath rear USB/REF24 traces (2H = 0.42 mm return corridor).
+    return_margin = 0.42  # 2H, measured from the trace edge in mm
     in2_intrude = []
     for t in tracks:
         if t.GetClass() == "PCB_VIA" or t.GetLayer() != pcbnew.In2_Cu or t.GetNetname() == 'GND':
@@ -230,7 +267,7 @@ def main():
         s1 = pcbnew.SHAPE_SEGMENT(t.GetStart(), t.GetEnd(), t.GetWidth())
         for rseg in rear:
             s2 = pcbnew.SHAPE_SEGMENT(rseg.GetStart(), rseg.GetEnd(), rseg.GetWidth())
-            if collides(s1, s2, 0.42):
+            if collides(s1, s2, return_margin):
                 in2_intrude.append((t.GetNetname(), rseg.GetNetname()))
     check(not in2_intrude, "No L3 tracks within 0.42 mm (2H) beneath rear USB/REF24 traces: " + str(sorted(set(in2_intrude))))
     def reference(net):
@@ -243,25 +280,13 @@ def main():
     planes = {layer: [z for z in board.Zones() if not z.GetIsRuleArea() and
                       z.GetNetname() == 'GND' and z.IsOnLayer(layer)]
               for layer in (pcbnew.In1_Cu, pcbnew.In2_Cu)}
-    # Also verify filled L3 GND directly beneath rear USB/REF24 segments (outside own transition anti-pad).
-    prot_vias = [v for v in vias if v.GetNetname() in set(USB_NETS) | clock]
-    missing_ref = set()
-    for rseg in rear:
-        lmm = rseg.GetLength() / 1e6
-        n = max(4, int(lmm / 0.1))
-        a, b = rseg.GetStart(), rseg.GetEnd()
-        for i in range(n + 1):
-            p = pcbnew.VECTOR2I(int(a.x + (b.x - a.x) * i / n), int(a.y + (b.y - a.y) * i / n))
-            if any(v.GetNetCode() == rseg.GetNetCode() and (v.GetPosition() - p).EuclideanNorm() <= pc.mm(0.55) for v in prot_vias):
-                continue
-            if not any(z.HitTestFilledArea(pcbnew.In2_Cu, p) for z in planes[pcbnew.In2_Cu]):
-                missing_ref.add(rseg.GetNetname())
-    check(not missing_ref, f'Filled L3 GND continuously beneath rear USB/REF24 traces: missing={sorted(missing_ref)}')
+    missing_ref = missing_reference(rear, vias, planes[pcbnew.In2_Cu], return_margin)
+    check(not missing_ref, f'Filled L3 GND covers rear USB/REF24 and {return_margin} mm return band: missing={missing_ref}')
     ground = [v for v in tracks if v.GetClass() == 'PCB_VIA' and v.GetNetname() == 'GND'
               and all(any(z.HitTestFilledArea(layer, v.GetPosition()) for z in zones)
                       for layer, zones in planes.items())]
     for v in tracks:
-        if v.GetClass() != "PCB_VIA" or v.GetNetname() not in set(USB_NETS) | clock:
+        if v.GetClass() != "PCB_VIA" or v.GetNetname() not in PROTECTED_NETS:
             continue
         a = v.GetPosition()
         near = [

@@ -24,7 +24,7 @@ USB 在左时，U1 的 1 脚在左下。背面按 D1 → JP1/JP2 → U6 的信�
 
 D1 后的 JP1/JP2 使用上下镜像的 L 形三焊盘选焊位，两个 HS 焊盘同向朝 U6，FS 焊盘分别朝外；公共线止于拐角 2 脚，2–3 与 2–1 两个贴装方向互相垂直，未选 PHY 的铜线从断开的焊盘起。USB 公共数据线上不留测试支线；两种装配都须按[产品布线约束](../../product.md#pcb-与制造约束)检查正反插路径、参考面及回流。
 
-24 MHz CMOS 时钟 Y1 始终实装。C19 接 Y1 的 VDD（4 脚）与 GND（2 脚），布局时靠近供电脚，不接时钟输出。当前 BOM 为 100 nF；[Abracon ASE 系列手册](https://abracon.com/Oscillators/ASEseries.pdf)第 5 页建议约 10 nF，定料时须核对。Y1 → PH0 / USB3300 XI 与 USB3300 CLKOUT → PA5 是两个不同的网。XI 支路全走背面；PH0 支路只在 MCU 旁换层一次，就近以地过孔连接两层参考面。L3 时钟地铜与 USB 地铜分别限定，不整面挤占 3.3 V。须按两负载核对波形。C20–C23 为 U6 的 3.3 V 去耦；试板评审须重点核对 6、16、25、30 脚到电容的实际回路。U6 内部模拟 1.8 V 与数字 1.8 V 分开，C24 靠近 15 脚、C25 靠近 26 脚、C26/C27 靠近 29 脚。详见 [USB3300 数据手册](https://ww1.microchip.com/downloads/aemDocuments/documents/UNG/ProductDocuments/DataSheets/USB3300-Data-Sheet-DS00001783.pdf) 表 3-1、§6.3 和图 7-1。裸露地焊盘已接入项目封装的九孔阵列；填孔、盖铜与分窗锡膏的验收条件见[制造说明](fab-notes.md)。
+24 MHz CMOS 时钟 Y1 始终实装。C19 接 Y1 的 VDD（4 脚）与 GND（2 脚），布局时靠近供电脚，不接时钟输出。当前 BOM 为 100 nF；[Abracon ASE 系列手册](https://abracon.com/Oscillators/ASEseries.pdf)第 5 页建议约 10 nF，定料时须核对。Y1 → PH0 / USB3300 XI 与 USB3300 CLKOUT → PA5 是两个不同的网。XI 支路全走背面；PH0 支路只在 MCU 旁换层一次，就近以地过孔连接两层参考面。L3 时钟与 USB 参考区相接，按并集铺成一块连续地铜，其余区域保留给 3.3 V 和内部走线。须按两负载核对波形。U6 的 3.3 V 去耦按 6 脚 ↔ C20、16 脚 ↔ C21、25 脚 ↔ C23、30 脚 ↔ C22 分配，首样须核对实际供电与回流。U6 内部模拟 1.8 V 与数字 1.8 V 分开，C24 靠近 15 脚、C25 靠近 26 脚、C26/C27 靠近 29 脚。详见 [USB3300 数据手册](https://ww1.microchip.com/downloads/aemDocuments/documents/UNG/ProductDocuments/DataSheets/USB3300-Data-Sheet-DS00001783.pdf) 表 3-1、§6.3 和图 7-1。裸露地焊盘已接入项目封装的九孔阵列；填孔、盖铜与分窗锡膏的验收条件见[制造说明](fab-notes.md)。
 
 ## 夹板针与验证
 

@@ -12,11 +12,11 @@
 
 **当前阶段：38 × 20 mm VCT6 试板已布通并通过数字检查，供评审；未做实物验证，未生成制造包。**
 
-本次评审导出（PCB SHA-256 前缀 `dc429ebee3edd032`，电气原理图 `7606076c89a1e222`）：[ERC](outputs/reports/erc-report.txt) 零违规；[重填铜 DRC](outputs/reports/drc-report.json) 零违规、零未连接、零原理图一致性差异。[网表](outputs/reports/netlist-check.txt)和[装配检查](outputs/reports/assembly-check.txt)通过。
+本次评审导出（PCB SHA-256 前缀 `45405a35b5d4645e`，电气原理图 `7606076c89a1e222`）：[ERC](outputs/reports/erc-report.txt) 零违规；[重填铜 DRC](outputs/reports/drc-report.json) 零违规、零未连接、零原理图一致性差异。[网表](outputs/reports/netlist-check.txt)和[装配检查](outputs/reports/assembly-check.txt)通过。
 
 J3/J4 的八个孔环与 J6.1/.3/.5 已按[局部铣边规则](hardware/ailink.kicad_dru)通过；投板前仍须按[制造条件](docs/design/fab-notes.md#板规格)与板厂书面确认铣边/钻孔公差、邮票孔拼板（禁 V 割）、实际叠层 90 Ω 阻抗及 U6 盘中孔盖铜工艺。
 
-[USB 几何检查](outputs/reports/si-report.txt) 的 FS/HS 正反插路径均经过 D1 两端焊盘，长度差均在 2 mm 内；[产品检查](outputs/reports/product-check.txt) 通过。完整源文件 SHA-256 见[校验清单](outputs/reports/verification.json)。投板前还需复核 [GPIO 选装针座与 J2 焊尾、夹具的间隙](docs/design/fab-notes.md#装配)、ULPI 总线时序、供电与去耦回路，确认 256 KiB 的 boot/app 分区和升级边界。
+[USB 几何检查](outputs/reports/si-report.txt) 的 FS/HS 正反插路径均经过 D1 两端焊盘，长度差均在 2 mm 内；[产品检查](outputs/reports/product-check.txt) 通过，含线宽连续性和背面 USB、REF24 走线及其 0.42 mm 回流带的 L3 实铺地铜覆盖。完整源文件 SHA-256 见[校验清单](outputs/reports/verification.json)。投板前还需复核 [GPIO 选装针座与 J2 焊尾、夹具的间隙](docs/design/fab-notes.md#装配)、ULPI 总线时序、供电与去耦回路，确认 256 KiB 的 boot/app 分区和升级边界。
 
 盘中孔放行清单及首件验收要求见[制造条件](docs/design/fab-notes.md#装配)；投板下单核对、合并采购 BOM 与分档成本估算见[首样投板资料与成本估算](docs/notes/manufacturing-bom-cost.md)。J2 旧线束不可直接复用；回板后须按[产品基线](product.md#验证要求)完成首样实测，实测闭环后方可评估量产放行。
 
