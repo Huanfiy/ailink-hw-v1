@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import mcu_symbol
 import usb_dual as dual
-from product_config import (LIM_SW_MPN, LIM_IN_MPN, LIM_OUT_MPN, LIMIT_RESISTORS,
+from product_config import (LIM_SW_MPN, LIM_IN_MPN, LIM_OUT_MPN, LIMIT_RESISTORS, LIMIT_TYP_MA,
                             FLASH_MPN, FP, GPIO_BANKS, LDO_CAP_MPN, LDO_MPN, PACK_MPN, PACK_SIGNALS, SERVICE_R_MPN,
                             J2_PINS, J6_PINS, REVISION, STATUS_MPN, TARGET_ESD_MPN, USB_ESD_MPN, VBUS_ESD_MPN,
                             product_footprint_id)
@@ -31,15 +31,15 @@ def _ps(mpn, spec):
 
 
 # Production BOM attributes (hidden symbol properties via place(props=...)).
-_R51K = _ps("RC0402FR-075K1L", "0402 ±1%")
-_R10K = _ps("RC0402JR-0710KL", "0402 ±5%")
-_R1K = _ps("RC0402JR-071KL", "0402 ±5%")
-_R1M = _ps("RC0402JR-071ML", "0402 ±5%")
-_C100N = _ps("CC0402KRX7R7BB104", "0402 X7R 16V")
-_C1U = _ps("CL10A105KA8NNNC", "0603 X7R/X5R 25V")
-_LDO_CAP = _ps(LDO_CAP_MPN, "0603 X5R 25V, 4.7uF ±10%")
-_C47U = _ps("GRM188R60J475KE19D", "0603 X5R 6.3V, 4.7uF ±10%")
-_C10N = _ps("CC0603KRX7R9BB103", "0603 X7R 50V")
+_R51K = _ps("0402WGF5101TCE", "UNI-ROYAL C25905; 0402 ±1%, 5.1k")
+_R10K = _ps("0402WGF1002TCE", "UNI-ROYAL C25744; 0402 ±1%, 10k")
+_R1K = _ps("0402WGF1001TCE", "UNI-ROYAL C11702; 0402 ±1%, 1k")
+_R1M = _ps("0402WGF1004TCE", "UNI-ROYAL C26083; 0402 ±1%, 1M")
+_C100N = _ps("CL05B104KO5NNNC", "Samsung C1525; 0402 X7R 16V, 100nF ±10%")
+_C1U = _ps("CL10A105KB8NNNC", "Samsung C15849; 0603 X5R 50V, 1uF ±10%")
+_LDO_CAP = _ps(LDO_CAP_MPN, "Samsung C19666; 0603 X5R 16V, 4.7uF ±10%")
+_C47U = _LDO_CAP
+_C10N = _ps("0603B103K500NT", "Fenghua C57112; 0603 X7R 50V, 10nF ±10%")
 _TARGET_ESD = _ps(TARGET_ESD_MPN, "BORN C6165130; DFN2510-10L, 4ch ESD")
 _HDR14 = _ps("PinHeader 1x4 2.54 直针", "PinHeader 1x4 2.54 直针")
 
@@ -48,15 +48,15 @@ PARTS = {
     "U2": _ps(FLASH_MPN, "WSON-8 6x5mm, EP to GND"),
     "U3": _ps(LDO_MPN, "Broadchip C2924396; DFN2x2-6L, 3.3V"),
     **dict.fromkeys(PACK_SIGNALS, _ps(PACK_MPN, "UNI-ROYAL C48442; 4 x 100R ±5%, isolated, convex 0402x4")),
-    **dict.fromkeys(('R25', 'R26'), _ps(SERVICE_R_MPN, "0402 ±1%")),
+    **dict.fromkeys(('R25', 'R26'), _ps(SERVICE_R_MPN, "UNI-ROYAL C25091; 0402 ±1%, 220R")),
     "D1": _ps(USB_ESD_MPN, "UMW C29780639; SOT-563, 2ch USB ESD"),
     **dict.fromkeys(("D2", "D3", "D4", "D5"), _TARGET_ESD),
     "D7": _ps(VBUS_ESD_MPN, "宏嘉诚 C7420372; DFN1006-2L 双向ESD, 5V, 5A (8/20µs)"),
     "D8": _ps(STATUS_MPN, "Worldsemi C52917434; SMD2020-4P, 3.3V addressable RGB"),
-    "D9": _ps("KT-0603G", "0603绿色,VF~3V@2mA"),
-    "FB1": _ps("BLM18AG601SN1D", "0603 600R@100MHz"),
+    "D9": _ps("KT-0603G", "KENTO C12624; 0603绿色,VF~3V@2mA"),
+    "FB1": _ps("GZ1608D601TF", "Sunlord C1002; 0603 600R@100MHz, 200mA, DCR<=450mR"),
     "J1": _ps("HRO TYPE-C-31-M-12", "USB-C 16P USB2.0"),
-    "J2": _ps("TSW-106-07-L-D", "2x6 2.54mm straight header, straddle fixture; qualify sample"),
+    "J2": _ps("2.54-2*6P", "Domestic C66689/2.54-2*6P straight header, straddle fixture; qualify sample"),
     "J6": _ps("PCB contacts", "2x3 1.27mm pogo pads; no component"),
     "J3": _HDR14,
     "J4": _HDR14,
@@ -67,21 +67,25 @@ PARTS = {
     "R30": _R1K, "R31": _R10K,
     "C1": _LDO_CAP, "C2": _LDO_CAP,
     **dict.fromkeys(('U4', 'U5'), _ps(LIM_SW_MPN, 'SGMICRO TDFN-2x2-6AL, ILIM + quick discharge')),
-    **dict.fromkeys(('C15', 'C17'), _ps(LIM_IN_MPN, '0402 X5R 10V, 4.7uF ±20%')),
-    **dict.fromkeys(('C16', 'C18'), _ps(LIM_OUT_MPN, '0805 X5R 6.3V, 47uF ±20%, H ≤ 0.95mm')),
+    **dict.fromkeys(('C15', 'C17'), _ps(LIM_IN_MPN, 'Samsung C23733; 0402 X5R 10V, 4.7uF ±20%')),
+    **dict.fromkeys(('C16', 'C18'), _ps(LIM_OUT_MPN, 'Samsung C16780; 0805 X5R 6.3V, 47uF ±20%, H <= 1.45mm')),
     **dict.fromkeys(('R38', 'R39'), _R10K),
-    **{r: _ps(mpn, f'YAGEO {code} 0402 ±1%, {k}k, SGM2593D ILIM')
+    **{r: _ps(mpn, f'UNI-ROYAL {code} 0402 ±1%, {k}k, SGM2593D ILIM (~{LIMIT_TYP_MA[r]}mA)')
        for r, (k, mpn, code) in LIMIT_RESISTORS.items()},
     "C3": _C100N, "C4": _C100N, "C5": _C100N, "C6": _C100N,
-    **dict.fromkeys(('C7', 'C30'), _ps('GRM188R61A225KE34D', '0603 X5R 10V, 2.2uF ±10%')),
+    **dict.fromkeys(('C7', 'C30'), _ps('CL10A225KO8NNNC', 'Samsung C23630; 0603 X5R 16V, 2.2uF ±10%')),
     "C31": _C100N, "C32": _C100N, "C8": _C1U, "C9": _C100N, "C28": _C47U,
     "C12": _C100N, "C13": _C10N, "C14": _C100N, "C29": _C100N,
 }
 for i in range(32, 36):
-    PARTS[f"R{i}"] = _ps("RC0402FR-071K3L", "1.3k 1%; activity LED approx 1mA")
+    PARTS[f"R{i}"] = (
+        _ps("0402WGF1501TCE", "UNI-ROYAL C25867; 0402 ±1%, 1.5k; TX LED ~0.9mA")
+        if i % 2 == 0 else
+        _ps("0402WGF1001TCE", "UNI-ROYAL C11702; 0402 ±1%, 1k; RX green LED (matches D9)")
+    )
 for i in range(10, 14):
-    PARTS[f"D{i}"] = _ps("LTST-C190KFKT" if i % 2 == 0 else "LTST-C190KGKT",
-                           "0603 amber TX" if i % 2 == 0 else "0603 green RX")
+    PARTS[f"D{i}"] = _ps("19-213/Y2C-CQ2R2L/3T(CY)" if i % 2 == 0 else "KT-0603G",
+                           "Everlight C72038; 0603 yellow/amber TX" if i % 2 == 0 else "KENTO C12624; 0603 green RX (unified with D9)")
 
 
 def build(previous=None, *, sheet_uuid):
@@ -488,7 +492,7 @@ def build(previous=None, *, sheet_uuid):
         y = 13 + i*9
         led = part(f"D{10+i}", S_LED, 14, y, f"LED_{name}", FP["LED"],
                    fields=((4, -5), (4, -3)))
-        r = resistor(32+i, 34, y, "1.3k", 270)
+        r = resistor(32+i, 34, y, "1.5k" if i % 2 == 0 else "1k", 270)
         pin_label(led, 1, f"LED_{name}", reach=9)
         wire(pin(led, 2), pin(r, 2))
         label(f"ACT_{name}_A", (19, y))

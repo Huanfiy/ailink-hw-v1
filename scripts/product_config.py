@@ -53,13 +53,13 @@ USB_ESD_MPN = 'USBLC6-2P6(UMW)'
 TARGET_ESD_MPN = 'TPD4S010DQAR-N'
 
 LDO_MPN = 'BCT2057ELT33-TR'
-LDO_CAP_MPN = 'GRM188R61E475KE11D'
+LDO_CAP_MPN = 'CL10A475KO8NNNC'
 LIM_SW_MPN = 'SGM2593DXTDI6G/TR'
-LIM_IN_MPN = 'CL05A475MP5NUNC'
-LIM_OUT_MPN = 'CL21A476MQCLRNC'
+LIM_IN_MPN = 'CL05A475MP5NRNC'
+LIM_OUT_MPN = 'CL21A476MQYNNNE'
 # Fixed ILIM: kΩ, fitted MPN, LCSC. SGM2593D Rev.B.2 eq. (1), typical only.
-LIMIT_RESISTORS = {'R36': (23.2, 'RC0402FR-0723K2L', 'C163477'),
-                   'R37': (47, 'RC0402FR-0747KL', 'C93943')}
+LIMIT_RESISTORS = {'R36': (24, '0402WGF2402TCE', 'C25769'),
+                   'R37': (47, '0402WGF4702TCE', 'C25792')}
 LIMIT_TYP_MA = {ref: round(6612 / kohm**0.982) for ref, (kohm, *_) in LIMIT_RESISTORS.items()}
 PACK_MPN = '4D02WGJ0101TCE'
 # Isolated elements A–D: MCU pad n, connector/ESD pad 9-n. RN1.D is unused.
@@ -67,7 +67,7 @@ PACK_SIGNALS = {'RN1': ('T_SWDIO', 'T_SWCLK', 'T_nRESET'),
                 'RN2': ('RX1', 'TX1', 'RX2', 'TX2'),
                 'RN3': ('TGPIO3', 'TGPIO2', 'TGPIO1', 'TGPIO0'),
                 'RN4': tuple(f'TGPIO{i}' for i in range(4, 8))}
-SERVICE_R_MPN = 'RC0402FR-07220RL'
+SERVICE_R_MPN = '0402WGF2200TCE'
 
 # Footprint sources by role. Library parts are re-published as ailink:Product_*
 # variants by gen_product_lib so assembly outlines live on Fab, not silk.

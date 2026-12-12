@@ -50,8 +50,8 @@ def rpart(d, ref, value, mpn, x, y, rot=90):
 
 
 def cap(d, ref, value, x, y, *, field=(6, -1)):
-    mpn, fp = {'100nF': ('CC0402KRX7R7BB104', C0402),
-               '4.7uF': ('GRM188R60J475KE19D', C0603)}[value]
+    mpn, fp = {'100nF': ('CL05B104KO5NNNC', C0402),
+               '4.7uF': ('CL10A475KO8NNNC', C0603)}[value]
     return part(d, d.use_symbol('ST_Nucleo', 'C'), ref, value, fp, mpn, x, y,
                 field=field)
 
@@ -91,7 +91,7 @@ def usb_selectors(d):
     for (pol, ref), x in zip(USB_LINKS.items(), (55, 84)):
         # Match the PCB front projection: FS_DN above its elbow, FS_DP below.
         up = pol == 'DN'
-        j = part(d, symbol, ref, '0', USB_LINK_FOOTPRINTS[pol], 'RC0402JR-070RL', x, 68,
+        j = part(d, symbol, ref, '0', USB_LINK_FOOTPRINTS[pol], '0402WGF0000TCE', x, 68,
                  mirror='x' if up else None, field=(0, 3 if up else -6))
         named_stub(d, j, USB_LINK_COMMON, 'USB_'+pol, 7)
         named_stub(d, j, USB_LINK_OUT['HS'], 'HS_'+pol, 7)
@@ -102,7 +102,7 @@ def usb_selectors(d):
 
 def shared_clock(d, x, y):
     osc = part(d, d.use_symbol('Oscillator', 'ASE-xxxMHz'), 'Y1', '24 MHz CMOS',
-               FP['OSC'], 'ASE-24.000MHZ-L-R-T',
+               FP['OSC'], 'OT322524MJBA4SL',
                x+20, y+40, field=(11, -9))
     c = cap(d, 'C19', '100nF', x+8, y+40, field=(-5, -1))
     vdd, gnd, en = osc.pin(4), osc.pin(2), osc.pin(1)
@@ -140,16 +140,16 @@ def phy_panel(d, x, y):
         d.power(rail, *ends[tap])
         d.junction(ends[tap])
     # Removable strap selects the on-chip regulators (datasheet Fig 7-1).
-    reg = rpart(d, 'R45', '0', 'RC0402JR-070RL', x+left, y+cy+10)
+    reg = rpart(d, 'R45', '0', '0402WGF0000TCE', x+left, y+cy+10)
     d.wire(reg.pin(2), phy.pin(31))
     d.power('+3V3', *reg.stub(1, 5.08))
     d.power('GND', *phy.stub(9, 10.16))  # active-high optional reset; internal POR
     for n in (3, 5, 10, 27):  # CPEN, ID, EXTVBUS and unused XO (external XI clock)
         d.no_connect(phy.pin(n))
-    bias = rpart(d, 'R43', '12.0k 1%', 'RC0402FR-0712KL', x+left, y+cy+19, rot=0)
+    bias = rpart(d, 'R43', '12.0k 1%', '0402WGF1202TCE', x+left, y+cy+19, rot=0)
     d.chain([phy.pin(32), (bias.pin(1)[0], phy.pin(32)[1]), bias.pin(1)], junction_interior=False)
     d.power('GND', *bias.pin(2))
-    sense = rpart(d, 'R44', '820', 'RC0402FR-07820RL', x+left, y+cy-14)
+    sense = rpart(d, 'R44', '820', '0402WGF8200TCE', x+left, y+cy-14)
     d.wire(sense.pin(2), phy.pin(4))
     d.power('VBUS', *sense.stub(1, 5.08))  # Monitor the receptacle VBUS through R44.
 

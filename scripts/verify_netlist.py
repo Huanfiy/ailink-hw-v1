@@ -103,7 +103,7 @@ def main():
                                   *((r, LIM_IN_MPN, '4.7uF', 'C0402') for r in ('C15', 'C17')),
                                   *((r, LIM_OUT_MPN, '47uF', 'C0805') for r in ('C16', 'C18')),
                                   *((r, mpn, f'{k}k', 'R') for r, (k, mpn, _) in LIMIT_RESISTORS.items()),
-                                  *((r, 'RC0402JR-0710KL', '10k', 'R') for r in ('R38', 'R39')),
+                                  *((r, '0402WGF1002TCE', '10k', 'R') for r in ('R38', 'R39')),
                                   *((r, PACK_MPN, '100', 'PACK') for r in PACK_SIGNALS),
                                   *((r, SERVICE_R_MPN, '220', 'R') for r in ('R25', 'R26'))]:
         p = components.get(ref, {})

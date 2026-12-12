@@ -772,19 +772,19 @@
     <title>R31 10k</title>
   </rect>
   <rect x="1224.1999999999998" y="280.87999999999994" width="6.0" height="12" fill="#0b131b" rx="1.5" stroke="#96a3aa" stroke-width="0.5" id="B-R32" data-ref="R32" data-center-x-mm="33.099999999999994" data-center-y-mm="11.510000000000005">
-    <title>R32 1.3k</title>
+    <title>R32 1.5k</title>
   </rect>
   <rect x="1224.1999999999998" y="258.08000000000004" width="6.0" height="12" fill="#0b131b" rx="1.5" stroke="#96a3aa" stroke-width="0.5" id="B-R33" data-ref="R33" data-center-x-mm="33.099999999999994" data-center-y-mm="13.409999999999997">
-    <title>R33 1.3k</title>
+    <title>R33 1k</title>
   </rect>
   <rect x="1224.1999999999998" y="339.91999999999996" width="6.0" height="12" fill="#0b131b" rx="1.5" stroke="#96a3aa" stroke-width="0.5" id="B-R34" data-ref="R34" data-center-x-mm="33.099999999999994" data-center-y-mm="6.590000000000003">
-    <title>R34 1.3k</title>
+    <title>R34 1.5k</title>
   </rect>
   <rect x="1224.1999999999998" y="317.12000000000006" width="6.0" height="12" fill="#0b131b" rx="1.5" stroke="#96a3aa" stroke-width="0.5" id="B-R35" data-ref="R35" data-center-x-mm="33.099999999999994" data-center-y-mm="8.489999999999995">
-    <title>R35 1.3k</title>
+    <title>R35 1k</title>
   </rect>
   <rect x="1014.8000000000001" y="367.40000000000003" width="12" height="6.0" fill="#0b131b" rx="1.5" stroke="#96a3aa" stroke-width="0.5" id="B-R36" data-ref="R36" data-center-x-mm="15.900000000000006" data-center-y-mm="4.549999999999997">
-    <title>R36 23.2k</title>
+    <title>R36 24k</title>
   </rect>
   <rect x="1103.84" y="374.78" width="12" height="6.0" fill="#0b131b" rx="1.5" stroke="#96a3aa" stroke-width="0.5" id="B-R37" data-ref="R37" data-center-x-mm="23.319999999999993" data-center-y-mm="3.9350000000000023">
     <title>R37 47k</title>

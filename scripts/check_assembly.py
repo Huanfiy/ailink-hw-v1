@@ -27,7 +27,7 @@ def check(directory, board_path):
     positions = read_rows(directory/'ailink-positions.csv')
     fitted = {ref for ref, fp in fps.items() if not fp.GetAttributes() & pcbnew.FP_DNP}
     limit_parts = {'U4': LIM_SW_MPN, 'U5': LIM_SW_MPN, 'C15': LIM_IN_MPN, 'C17': LIM_IN_MPN,
-                   'C16': LIM_OUT_MPN, 'C18': LIM_OUT_MPN, 'R38': 'RC0402JR-0710KL', 'R39': 'RC0402JR-0710KL',
+                   'C16': LIM_OUT_MPN, 'C18': LIM_OUT_MPN, 'R38': '0402WGF1002TCE', 'R39': '0402WGF1002TCE',
                    **{ref: mpn for ref, (_, mpn, _) in LIMIT_RESISTORS.items()}}
     required = {*limit_parts, 'U1', 'Y1', 'C19', 'D1', 'R5', 'U6', 'R43', 'R44', 'R45',
                 *(f'C{n}' for n in range(20, 28)), *USB_LINKS.values()}
@@ -60,7 +60,7 @@ def check(directory, board_path):
     arms = {}
     for pol, ref in USB_LINKS.items():
         fp = fps[ref]
-        if (bom[ref]['Value'], bom[ref]['MPN']) != ('0', 'RC0402JR-070RL'):
+        if (bom[ref]['Value'], bom[ref]['MPN']) != ('0', '0402WGF0000TCE'):
             raise ValueError(f'{ref}: expected one 0402 0-ohm chip')
         if (fp.GetLayer() != pcbnew.B_Cu or any(p.IsOnLayer(pcbnew.F_Paste) for p in fp.Pads())
                 or {p.GetNumber() for p in fp.Pads() if p.IsOnLayer(pcbnew.B_Paste)} != pair):

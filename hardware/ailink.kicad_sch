@@ -9526,7 +9526,7 @@
         )
       )
     )
-    (property "MPN" "RC0402FR-075K1L"
+    (property "MPN" "0402WGF5101TCE"
       (at 66.04 45.72 90)
       (hide yes)
       (effects
@@ -9535,7 +9535,7 @@
         )
       )
     )
-    (property "Spec" "0402 ±1%"
+    (property "Spec" "UNI-ROYAL C25905; 0402 ±1%, 5.1k"
       (at 66.04 45.72 90)
       (hide yes)
       (effects
@@ -9652,7 +9652,7 @@
         )
       )
     )
-    (property "MPN" "RC0402FR-075K1L"
+    (property "MPN" "0402WGF5101TCE"
       (at 66.04 48.26 90)
       (hide yes)
       (effects
@@ -9661,7 +9661,7 @@
         )
       )
     )
-    (property "Spec" "0402 ±1%"
+    (property "Spec" "UNI-ROYAL C25905; 0402 ±1%, 5.1k"
       (at 66.04 48.26 90)
       (hide yes)
       (effects
@@ -10313,7 +10313,7 @@
         )
       )
     )
-    (property "MPN" "RC0402JR-070RL"
+    (property "MPN" "0402WGF0000TCE"
       (at 69.85 86.36 0)
       (hide yes)
       (effects
@@ -10481,7 +10481,7 @@
         )
       )
     )
-    (property "MPN" "RC0402JR-070RL"
+    (property "MPN" "0402WGF0000TCE"
       (at 106.68 86.36 0)
       (hide yes)
       (effects
@@ -10825,7 +10825,7 @@
         )
       )
     )
-    (property "MPN" "RC0402JR-071ML"
+    (property "MPN" "0402WGF1004TCE"
       (at 22.86 92.71 0)
       (hide yes)
       (effects
@@ -10834,7 +10834,7 @@
         )
       )
     )
-    (property "Spec" "0402 ±5%"
+    (property "Spec" "UNI-ROYAL C26083; 0402 ±1%, 1M"
       (at 22.86 92.71 0)
       (hide yes)
       (effects
@@ -10915,7 +10915,7 @@
         )
       )
     )
-    (property "MPN" "CC0603KRX7R9BB103"
+    (property "MPN" "0603B103K500NT"
       (at 43.18 92.71 0)
       (hide yes)
       (effects
@@ -10924,7 +10924,7 @@
         )
       )
     )
-    (property "Spec" "0603 X7R 50V"
+    (property "Spec" "Fenghua C57112; 0603 X7R 50V, 10nF ±10%"
       (at 43.18 92.71 0)
       (hide yes)
       (effects
@@ -11365,7 +11365,7 @@
         )
       )
     )
-    (property "MPN" "GRM188R61E475KE11D"
+    (property "MPN" "CL10A475KO8NNNC"
       (at 57.15 134.62 0)
       (hide yes)
       (effects
@@ -11374,7 +11374,7 @@
         )
       )
     )
-    (property "Spec" "0603 X5R 25V, 4.7uF ±10%"
+    (property "Spec" "Samsung C19666; 0603 X5R 16V, 4.7uF ±10%"
       (at 57.15 134.62 0)
       (hide yes)
       (effects
@@ -11945,7 +11945,7 @@
         )
       )
     )
-    (property "MPN" "GRM188R61E475KE11D"
+    (property "MPN" "CL10A475KO8NNNC"
       (at 88.9 134.62 0)
       (hide yes)
       (effects
@@ -11954,7 +11954,7 @@
         )
       )
     )
-    (property "Spec" "0603 X5R 25V, 4.7uF ±10%"
+    (property "Spec" "Samsung C19666; 0603 X5R 16V, 4.7uF ±10%"
       (at 88.9 134.62 0)
       (hide yes)
       (effects
@@ -12035,7 +12035,7 @@
         )
       )
     )
-    (property "MPN" "RC0402JR-071KL"
+    (property "MPN" "0402WGF1001TCE"
       (at 96.52 124.46 90)
       (hide yes)
       (effects
@@ -12044,7 +12044,7 @@
         )
       )
     )
-    (property "Spec" "0402 ±5%"
+    (property "Spec" "UNI-ROYAL C11702; 0402 ±1%, 1k"
       (at 96.52 124.46 90)
       (hide yes)
       (effects
@@ -12134,7 +12134,7 @@
         )
       )
     )
-    (property "Spec" "0603绿色,VF~3V@2mA"
+    (property "Spec" "KENTO C12624; 0603绿色,VF~3V@2mA"
       (at 106.68 134.62 90)
       (hide yes)
       (effects
@@ -13106,7 +13106,7 @@
         )
       )
     )
-    (property "MPN" "CC0402KRX7R7BB104"
+    (property "MPN" "CL05B104KO5NNNC"
       (at 134.62 34.29 0)
       (hide yes)
       (effects
@@ -13115,7 +13115,7 @@
         )
       )
     )
-    (property "Spec" "0402 X7R 16V"
+    (property "Spec" "Samsung C1525; 0402 X7R 16V, 100nF ±10%"
       (at 134.62 34.29 0)
       (hide yes)
       (effects
@@ -13220,7 +13220,7 @@
         )
       )
     )
-    (property "MPN" "CC0402KRX7R7BB104"
+    (property "MPN" "CL05B104KO5NNNC"
       (at 144.78 34.29 0)
       (hide yes)
       (effects
@@ -13229,7 +13229,7 @@
         )
       )
     )
-    (property "Spec" "0402 X7R 16V"
+    (property "Spec" "Samsung C1525; 0402 X7R 16V, 100nF ±10%"
       (at 144.78 34.29 0)
       (hide yes)
       (effects
@@ -13334,7 +13334,7 @@
         )
       )
     )
-    (property "MPN" "CC0402KRX7R7BB104"
+    (property "MPN" "CL05B104KO5NNNC"
       (at 154.94 34.29 0)
       (hide yes)
       (effects
@@ -13343,7 +13343,7 @@
         )
       )
     )
-    (property "Spec" "0402 X7R 16V"
+    (property "Spec" "Samsung C1525; 0402 X7R 16V, 100nF ±10%"
       (at 154.94 34.29 0)
       (hide yes)
       (effects
@@ -13448,7 +13448,7 @@
         )
       )
     )
-    (property "MPN" "CC0402KRX7R7BB104"
+    (property "MPN" "CL05B104KO5NNNC"
       (at 165.1 34.29 0)
       (hide yes)
       (effects
@@ -13457,7 +13457,7 @@
         )
       )
     )
-    (property "Spec" "0402 X7R 16V"
+    (property "Spec" "Samsung C1525; 0402 X7R 16V, 100nF ±10%"
       (at 165.1 34.29 0)
       (hide yes)
       (effects
@@ -13562,7 +13562,7 @@
         )
       )
     )
-    (property "MPN" "CC0402KRX7R7BB104"
+    (property "MPN" "CL05B104KO5NNNC"
       (at 175.26 34.29 0)
       (hide yes)
       (effects
@@ -13571,7 +13571,7 @@
         )
       )
     )
-    (property "Spec" "0402 X7R 16V"
+    (property "Spec" "Samsung C1525; 0402 X7R 16V, 100nF ±10%"
       (at 175.26 34.29 0)
       (hide yes)
       (effects
@@ -13676,7 +13676,7 @@
         )
       )
     )
-    (property "MPN" "CC0402KRX7R7BB104"
+    (property "MPN" "CL05B104KO5NNNC"
       (at 185.42 34.29 0)
       (hide yes)
       (effects
@@ -13685,7 +13685,7 @@
         )
       )
     )
-    (property "Spec" "0402 X7R 16V"
+    (property "Spec" "Samsung C1525; 0402 X7R 16V, 100nF ±10%"
       (at 185.42 34.29 0)
       (hide yes)
       (effects
@@ -13790,7 +13790,7 @@
         )
       )
     )
-    (property "MPN" "GRM188R60J475KE19D"
+    (property "MPN" "CL10A475KO8NNNC"
       (at 196.85 34.29 0)
       (hide yes)
       (effects
@@ -13799,7 +13799,7 @@
         )
       )
     )
-    (property "Spec" "0603 X5R 6.3V, 4.7uF ±10%"
+    (property "Spec" "Samsung C19666; 0603 X5R 16V, 4.7uF ±10%"
       (at 196.85 34.29 0)
       (hide yes)
       (effects
@@ -15229,7 +15229,7 @@
         )
       )
     )
-    (property "MPN" "BLM18AG601SN1D"
+    (property "MPN" "GZ1608D601TF"
       (at 214.63 63.5 90)
       (hide yes)
       (effects
@@ -15238,7 +15238,7 @@
         )
       )
     )
-    (property "Spec" "0603 600R@100MHz"
+    (property "Spec" "Sunlord C1002; 0603 600R@100MHz, 200mA, DCR<=450mR"
       (at 214.63 63.5 90)
       (hide yes)
       (effects
@@ -15570,7 +15570,7 @@
         )
       )
     )
-    (property "MPN" "CL10A105KA8NNNC"
+    (property "MPN" "CL10A105KB8NNNC"
       (at 242.57 69.85 0)
       (hide yes)
       (effects
@@ -15579,7 +15579,7 @@
         )
       )
     )
-    (property "Spec" "0603 X7R/X5R 25V"
+    (property "Spec" "Samsung C15849; 0603 X5R 50V, 1uF ±10%"
       (at 242.57 69.85 0)
       (hide yes)
       (effects
@@ -15684,7 +15684,7 @@
         )
       )
     )
-    (property "MPN" "CC0402KRX7R7BB104"
+    (property "MPN" "CL05B104KO5NNNC"
       (at 257.81 69.85 0)
       (hide yes)
       (effects
@@ -15693,7 +15693,7 @@
         )
       )
     )
-    (property "Spec" "0402 X7R 16V"
+    (property "Spec" "Samsung C1525; 0402 X7R 16V, 100nF ±10%"
       (at 257.81 69.85 0)
       (hide yes)
       (effects
@@ -15895,7 +15895,7 @@
         )
       )
     )
-    (property "MPN" "RC0402JR-0710KL"
+    (property "MPN" "0402WGF1002TCE"
       (at 214.63 27.94 90)
       (hide yes)
       (effects
@@ -15904,7 +15904,7 @@
         )
       )
     )
-    (property "Spec" "0402 ±5%"
+    (property "Spec" "UNI-ROYAL C25744; 0402 ±1%, 10k"
       (at 214.63 27.94 90)
       (hide yes)
       (effects
@@ -15985,7 +15985,7 @@
         )
       )
     )
-    (property "MPN" "CC0402KRX7R7BB104"
+    (property "MPN" "CL05B104KO5NNNC"
       (at 227.33 34.29 0)
       (hide yes)
       (effects
@@ -15994,7 +15994,7 @@
         )
       )
     )
-    (property "Spec" "0402 X7R 16V"
+    (property "Spec" "Samsung C1525; 0402 X7R 16V, 100nF ±10%"
       (at 227.33 34.29 0)
       (hide yes)
       (effects
@@ -16270,7 +16270,7 @@
         )
       )
     )
-    (property "MPN" "RC0402JR-0710KL"
+    (property "MPN" "0402WGF1002TCE"
       (at 242.57 34.29 0)
       (hide yes)
       (effects
@@ -16279,7 +16279,7 @@
         )
       )
     )
-    (property "Spec" "0402 ±5%"
+    (property "Spec" "UNI-ROYAL C25744; 0402 ±1%, 10k"
       (at 242.57 34.29 0)
       (hide yes)
       (effects
@@ -16475,7 +16475,7 @@
         )
       )
     )
-    (property "MPN" "RC0402JR-0710KL"
+    (property "MPN" "0402WGF1002TCE"
       (at 257.81 34.29 0)
       (hide yes)
       (effects
@@ -16484,7 +16484,7 @@
         )
       )
     )
-    (property "Spec" "0402 ±5%"
+    (property "Spec" "UNI-ROYAL C25744; 0402 ±1%, 10k"
       (at 257.81 34.29 0)
       (hide yes)
       (effects
@@ -16680,7 +16680,7 @@
         )
       )
     )
-    (property "MPN" "ASE-24.000MHZ-L-R-T"
+    (property "MPN" "OT322524MJBA4SL"
       (at 153.67 63.5 0)
       (hide yes)
       (effects
@@ -16767,7 +16767,7 @@
         )
       )
     )
-    (property "MPN" "CC0402KRX7R7BB104"
+    (property "MPN" "CL05B104KO5NNNC"
       (at 138.43 63.5 0)
       (hide yes)
       (effects
@@ -17133,7 +17133,7 @@
         )
       )
     )
-    (property "MPN" "GRM188R61A225KE34D"
+    (property "MPN" "CL10A225KO8NNNC"
       (at 179.07 73.66 0)
       (hide yes)
       (effects
@@ -17142,7 +17142,7 @@
         )
       )
     )
-    (property "Spec" "0603 X5R 10V, 2.2uF ±10%"
+    (property "Spec" "Samsung C23630; 0603 X5R 16V, 2.2uF ±10%"
       (at 179.07 73.66 0)
       (hide yes)
       (effects
@@ -17350,7 +17350,7 @@
         )
       )
     )
-    (property "MPN" "GRM188R61A225KE34D"
+    (property "MPN" "CL10A225KO8NNNC"
       (at 193.04 73.66 0)
       (hide yes)
       (effects
@@ -17359,7 +17359,7 @@
         )
       )
     )
-    (property "Spec" "0603 X5R 10V, 2.2uF ±10%"
+    (property "Spec" "Samsung C23630; 0603 X5R 16V, 2.2uF ±10%"
       (at 193.04 73.66 0)
       (hide yes)
       (effects
@@ -18941,7 +18941,7 @@
         )
       )
     )
-    (property "MPN" "CC0402KRX7R7BB104"
+    (property "MPN" "CL05B104KO5NNNC"
       (at 191.77 246.38 0)
       (hide yes)
       (effects
@@ -18950,7 +18950,7 @@
         )
       )
     )
-    (property "Spec" "0402 X7R 16V"
+    (property "Spec" "Samsung C1525; 0402 X7R 16V, 100nF ±10%"
       (at 191.77 246.38 0)
       (hide yes)
       (effects
@@ -19031,7 +19031,7 @@
         )
       )
     )
-    (property "MPN" "RC0402JR-0710KL"
+    (property "MPN" "0402WGF1002TCE"
       (at 157.48 242.57 0)
       (hide yes)
       (effects
@@ -19040,7 +19040,7 @@
         )
       )
     )
-    (property "Spec" "0402 ±5%"
+    (property "Spec" "UNI-ROYAL C25744; 0402 ±1%, 10k"
       (at 157.48 242.57 0)
       (hide yes)
       (effects
@@ -19557,7 +19557,7 @@
         )
       )
     )
-    (property "MPN" "RC0402JR-0710KL"
+    (property "MPN" "0402WGF1002TCE"
       (at 139.7 260.35 90)
       (hide yes)
       (effects
@@ -19566,7 +19566,7 @@
         )
       )
     )
-    (property "Spec" "0402 ±5%"
+    (property "Spec" "UNI-ROYAL C25744; 0402 ±1%, 10k"
       (at 139.7 260.35 90)
       (hide yes)
       (effects
@@ -19683,7 +19683,7 @@
         )
       )
     )
-    (property "MPN" "RC0402JR-0710KL"
+    (property "MPN" "0402WGF1002TCE"
       (at 139.7 262.89 90)
       (hide yes)
       (effects
@@ -19692,7 +19692,7 @@
         )
       )
     )
-    (property "Spec" "0402 ±5%"
+    (property "Spec" "UNI-ROYAL C25744; 0402 ±1%, 10k"
       (at 139.7 262.89 90)
       (hide yes)
       (effects
@@ -20261,7 +20261,7 @@
         )
       )
     )
-    (property "MPN" "RC0402FR-07220RL"
+    (property "MPN" "0402WGF2200TCE"
       (at 55.88 276.86 0)
       (hide yes)
       (effects
@@ -20270,7 +20270,7 @@
         )
       )
     )
-    (property "Spec" "0402 ±1%"
+    (property "Spec" "UNI-ROYAL C25091; 0402 ±1%, 220R"
       (at 55.88 276.86 0)
       (hide yes)
       (effects
@@ -20441,7 +20441,7 @@
         )
       )
     )
-    (property "MPN" "RC0402FR-07220RL"
+    (property "MPN" "0402WGF2200TCE"
       (at 48.26 276.86 0)
       (hide yes)
       (effects
@@ -20450,7 +20450,7 @@
         )
       )
     )
-    (property "Spec" "0402 ±1%"
+    (property "Spec" "UNI-ROYAL C25091; 0402 ±1%, 220R"
       (at 48.26 276.86 0)
       (hide yes)
       (effects
@@ -20703,7 +20703,7 @@
         )
       )
     )
-    (property "MPN" "CC0402KRX7R7BB104"
+    (property "MPN" "CL05B104KO5NNNC"
       (at 114.3 269.24 0)
       (hide yes)
       (effects
@@ -20712,7 +20712,7 @@
         )
       )
     )
-    (property "Spec" "0402 X7R 16V"
+    (property "Spec" "Samsung C1525; 0402 X7R 16V, 100nF ±10%"
       (at 114.3 269.24 0)
       (hide yes)
       (effects
@@ -21012,7 +21012,7 @@
         )
       )
     )
-    (property "MPN" "LTST-C190KFKT"
+    (property "MPN" "19-213/Y2C-CQ2R2L/3T(CY)"
       (at 222.25 242.57 0)
       (hide yes)
       (effects
@@ -21021,7 +21021,7 @@
         )
       )
     )
-    (property "Spec" "0603 amber TX"
+    (property "Spec" "Everlight C72038; 0603 yellow/amber TX"
       (at 222.25 242.57 0)
       (hide yes)
       (effects
@@ -21065,7 +21065,7 @@
         )
       )
     )
-    (property "Value" "1.3k"
+    (property "Value" "1.5k"
       (at 247.65 240.03 90)
       (effects
         (font
@@ -21102,7 +21102,7 @@
         )
       )
     )
-    (property "MPN" "RC0402FR-071K3L"
+    (property "MPN" "0402WGF1501TCE"
       (at 247.65 242.57 90)
       (hide yes)
       (effects
@@ -21111,7 +21111,7 @@
         )
       )
     )
-    (property "Spec" "1.3k 1%; activity LED approx 1mA"
+    (property "Spec" "UNI-ROYAL C25867; 0402 ±1%, 1.5k; TX1 LED ~0.9mA"
       (at 247.65 242.57 90)
       (hide yes)
       (effects
@@ -21252,7 +21252,7 @@
         )
       )
     )
-    (property "MPN" "LTST-C190KGKT"
+    (property "MPN" "KT-0603G"
       (at 222.25 254 0)
       (hide yes)
       (effects
@@ -21261,7 +21261,7 @@
         )
       )
     )
-    (property "Spec" "0603 green RX"
+    (property "Spec" "KENTO C12624; 0603 green RX (unified with D9)"
       (at 222.25 254 0)
       (hide yes)
       (effects
@@ -21305,7 +21305,7 @@
         )
       )
     )
-    (property "Value" "1.3k"
+    (property "Value" "1k"
       (at 247.65 251.46 90)
       (effects
         (font
@@ -21342,7 +21342,7 @@
         )
       )
     )
-    (property "MPN" "RC0402FR-071K3L"
+    (property "MPN" "0402WGF1001TCE"
       (at 247.65 254 90)
       (hide yes)
       (effects
@@ -21351,7 +21351,7 @@
         )
       )
     )
-    (property "Spec" "1.3k 1%; activity LED approx 1mA"
+    (property "Spec" "UNI-ROYAL C11702; 0402 ±1%, 1k; RX1 green LED (matches D9)"
       (at 247.65 254 90)
       (hide yes)
       (effects
@@ -21492,7 +21492,7 @@
         )
       )
     )
-    (property "MPN" "LTST-C190KFKT"
+    (property "MPN" "19-213/Y2C-CQ2R2L/3T(CY)"
       (at 222.25 265.43 0)
       (hide yes)
       (effects
@@ -21501,7 +21501,7 @@
         )
       )
     )
-    (property "Spec" "0603 amber TX"
+    (property "Spec" "Everlight C72038; 0603 yellow/amber TX"
       (at 222.25 265.43 0)
       (hide yes)
       (effects
@@ -21545,7 +21545,7 @@
         )
       )
     )
-    (property "Value" "1.3k"
+    (property "Value" "1.5k"
       (at 247.65 262.89 90)
       (effects
         (font
@@ -21582,7 +21582,7 @@
         )
       )
     )
-    (property "MPN" "RC0402FR-071K3L"
+    (property "MPN" "0402WGF1501TCE"
       (at 247.65 265.43 90)
       (hide yes)
       (effects
@@ -21591,7 +21591,7 @@
         )
       )
     )
-    (property "Spec" "1.3k 1%; activity LED approx 1mA"
+    (property "Spec" "UNI-ROYAL C25867; 0402 ±1%, 1.5k; TX2 LED ~0.9mA"
       (at 247.65 265.43 90)
       (hide yes)
       (effects
@@ -21732,7 +21732,7 @@
         )
       )
     )
-    (property "MPN" "LTST-C190KGKT"
+    (property "MPN" "KT-0603G"
       (at 222.25 276.86 0)
       (hide yes)
       (effects
@@ -21741,7 +21741,7 @@
         )
       )
     )
-    (property "Spec" "0603 green RX"
+    (property "Spec" "KENTO C12624; 0603 green RX (unified with D9)"
       (at 222.25 276.86 0)
       (hide yes)
       (effects
@@ -21785,7 +21785,7 @@
         )
       )
     )
-    (property "Value" "1.3k"
+    (property "Value" "1k"
       (at 247.65 274.32 90)
       (effects
         (font
@@ -21822,7 +21822,7 @@
         )
       )
     )
-    (property "MPN" "RC0402FR-071K3L"
+    (property "MPN" "0402WGF1001TCE"
       (at 247.65 276.86 90)
       (hide yes)
       (effects
@@ -21831,7 +21831,7 @@
         )
       )
     )
-    (property "Spec" "1.3k 1%; activity LED approx 1mA"
+    (property "Spec" "UNI-ROYAL C11702; 0402 ±1%, 1k; RX2 green LED (matches D9)"
       (at 247.65 276.86 90)
       (hide yes)
       (effects
@@ -22122,7 +22122,7 @@
         )
       )
     )
-    (property "MPN" "TSW-106-07-L-D"
+    (property "MPN" "2.54-2*6P"
       (at 336.55 45.72 0)
       (hide yes)
       (effects
@@ -22131,7 +22131,7 @@
         )
       )
     )
-    (property "Spec" "2x6 2.54mm straight header, straddle fixture; qualify sample"
+    (property "Spec" "Domestic C66689/2.54-2*6P straight header, straddle fixture; qualify sample"
       (at 336.55 45.72 0)
       (hide yes)
       (effects
@@ -27027,7 +27027,7 @@
         )
       )
     )
-    (property "MPN" "CL05A475MP5NUNC"
+    (property "MPN" "CL05A475MP5NRNC"
       (at 274.32 241.3 0)
       (hide yes)
       (effects
@@ -27036,7 +27036,7 @@
         )
       )
     )
-    (property "Spec" "0402 X5R 10V, 4.7uF ±20%"
+    (property "Spec" "Samsung C23733; 0402 X5R 10V, 4.7uF ±20%"
       (at 274.32 241.3 0)
       (hide yes)
       (effects
@@ -27117,7 +27117,7 @@
         )
       )
     )
-    (property "MPN" "CL21A476MQCLRNC"
+    (property "MPN" "CL21A476MQYNNNE"
       (at 322.58 241.3 0)
       (hide yes)
       (effects
@@ -27126,7 +27126,7 @@
         )
       )
     )
-    (property "Spec" "0805 X5R 6.3V, 47uF ±20%, H ≤ 0.95mm"
+    (property "Spec" "Samsung C16780; 0805 X5R 6.3V, 47uF ±20%, H <= 1.45mm"
       (at 322.58 241.3 0)
       (hide yes)
       (effects
@@ -27207,7 +27207,7 @@
         )
       )
     )
-    (property "MPN" "RC0402JR-0710KL"
+    (property "MPN" "0402WGF1002TCE"
       (at 283.21 241.3 0)
       (hide yes)
       (effects
@@ -27216,7 +27216,7 @@
         )
       )
     )
-    (property "Spec" "0402 ±5%"
+    (property "Spec" "UNI-ROYAL C25744; 0402 ±1%, 10k"
       (at 283.21 241.3 0)
       (hide yes)
       (effects
@@ -27260,7 +27260,7 @@
         )
       )
     )
-    (property "Value" "23.2k"
+    (property "Value" "24k"
       (at 295.91 242.57 0)
       (effects
         (font
@@ -27297,7 +27297,7 @@
         )
       )
     )
-    (property "MPN" "RC0402FR-0723K2L"
+    (property "MPN" "0402WGF2402TCE"
       (at 292.1 241.3 0)
       (hide yes)
       (effects
@@ -27306,7 +27306,7 @@
         )
       )
     )
-    (property "Spec" "YAGEO C163477 0402 ±1%, 23.2k, SGM2593D ILIM"
+    (property "Spec" "UNI-ROYAL C25769 0402 ±1%, 24k, SGM2593D ILIM (~292mA)"
       (at 292.1 241.3 0)
       (hide yes)
       (effects
@@ -27876,7 +27876,7 @@
         )
       )
     )
-    (property "MPN" "CL05A475MP5NUNC"
+    (property "MPN" "CL05A475MP5NRNC"
       (at 344.17 241.3 0)
       (hide yes)
       (effects
@@ -27885,7 +27885,7 @@
         )
       )
     )
-    (property "Spec" "0402 X5R 10V, 4.7uF ±20%"
+    (property "Spec" "Samsung C23733; 0402 X5R 10V, 4.7uF ±20%"
       (at 344.17 241.3 0)
       (hide yes)
       (effects
@@ -27966,7 +27966,7 @@
         )
       )
     )
-    (property "MPN" "CL21A476MQCLRNC"
+    (property "MPN" "CL21A476MQYNNNE"
       (at 392.43 241.3 0)
       (hide yes)
       (effects
@@ -27975,7 +27975,7 @@
         )
       )
     )
-    (property "Spec" "0805 X5R 6.3V, 47uF ±20%, H ≤ 0.95mm"
+    (property "Spec" "Samsung C16780; 0805 X5R 6.3V, 47uF ±20%, H <= 1.45mm"
       (at 392.43 241.3 0)
       (hide yes)
       (effects
@@ -28056,7 +28056,7 @@
         )
       )
     )
-    (property "MPN" "RC0402JR-0710KL"
+    (property "MPN" "0402WGF1002TCE"
       (at 353.06 241.3 0)
       (hide yes)
       (effects
@@ -28065,7 +28065,7 @@
         )
       )
     )
-    (property "Spec" "0402 ±5%"
+    (property "Spec" "UNI-ROYAL C25744; 0402 ±1%, 10k"
       (at 353.06 241.3 0)
       (hide yes)
       (effects
@@ -28146,7 +28146,7 @@
         )
       )
     )
-    (property "MPN" "RC0402FR-0747KL"
+    (property "MPN" "0402WGF4702TCE"
       (at 361.95 241.3 0)
       (hide yes)
       (effects
@@ -28155,7 +28155,7 @@
         )
       )
     )
-    (property "Spec" "YAGEO C93943 0402 ±1%, 47k, SGM2593D ILIM"
+    (property "Spec" "UNI-ROYAL C25792 0402 ±1%, 47k, SGM2593D ILIM (~151mA)"
       (at 361.95 241.3 0)
       (hide yes)
       (effects
@@ -29465,7 +29465,7 @@
         )
       )
     )
-    (property "MPN" "RC0402JR-070RL"
+    (property "MPN" "0402WGF0000TCE"
       (at 29.21 222.25 90)
       (hide yes)
       (effects
@@ -29733,7 +29733,7 @@
         )
       )
     )
-    (property "MPN" "RC0402FR-0712KL"
+    (property "MPN" "0402WGF1202TCE"
       (at 29.21 233.68 0)
       (hide yes)
       (effects
@@ -29905,7 +29905,7 @@
         )
       )
     )
-    (property "MPN" "RC0402FR-07820RL"
+    (property "MPN" "0402WGF8200TCE"
       (at 29.21 191.77 90)
       (hide yes)
       (effects
@@ -30078,7 +30078,7 @@
         )
       )
     )
-    (property "MPN" "CC0402KRX7R7BB104"
+    (property "MPN" "CL05B104KO5NNNC"
       (at 21.59 172.72 0)
       (hide yes)
       (effects
@@ -30183,7 +30183,7 @@
         )
       )
     )
-    (property "MPN" "CC0402KRX7R7BB104"
+    (property "MPN" "CL05B104KO5NNNC"
       (at 33.02 172.72 0)
       (hide yes)
       (effects
@@ -30288,7 +30288,7 @@
         )
       )
     )
-    (property "MPN" "CC0402KRX7R7BB104"
+    (property "MPN" "CL05B104KO5NNNC"
       (at 44.45 172.72 0)
       (hide yes)
       (effects
@@ -30393,7 +30393,7 @@
         )
       )
     )
-    (property "MPN" "CC0402KRX7R7BB104"
+    (property "MPN" "CL05B104KO5NNNC"
       (at 55.88 172.72 0)
       (hide yes)
       (effects
@@ -30771,7 +30771,7 @@
         )
       )
     )
-    (property "MPN" "CC0402KRX7R7BB104"
+    (property "MPN" "CL05B104KO5NNNC"
       (at 104.14 180.34 0)
       (hide yes)
       (effects
@@ -30919,7 +30919,7 @@
         )
       )
     )
-    (property "MPN" "GRM188R60J475KE19D"
+    (property "MPN" "CL10A475KO8NNNC"
       (at 118.11 180.34 0)
       (hide yes)
       (effects
@@ -31121,7 +31121,7 @@
         )
       )
     )
-    (property "MPN" "CC0402KRX7R7BB104"
+    (property "MPN" "CL05B104KO5NNNC"
       (at 104.14 198.12 0)
       (hide yes)
       (effects
@@ -31269,7 +31269,7 @@
         )
       )
     )
-    (property "MPN" "GRM188R60J475KE19D"
+    (property "MPN" "CL10A475KO8NNNC"
       (at 118.11 198.12 0)
       (hide yes)
       (effects
