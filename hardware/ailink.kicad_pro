@@ -594,6 +594,14 @@
         "pattern": "VBUS"
       },
       {
+        "netclass": "POWER_MAIN",
+        "pattern": "/ailink/+5V_OUT"
+      },
+      {
+        "netclass": "POWER_MAIN",
+        "pattern": "/ailink/+3V3_OUT"
+      },
+      {
         "netclass": "POWER",
         "pattern": "GND"
       },

@@ -11,7 +11,8 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from product_config import FLASH_MPN, FP, LDO_MPN, TARGET_ESD_MPN, USB_ESD_MPN, USB_LINK_COMMON, USB_LINK_FOOTPRINTS, USB_LINK_OUT, USB_LINK_PITCH, product_footprint_id
+import sexp
+from product_config import LIM_SW_MPN, FLASH_MPN, FP, LDO_MPN, TARGET_ESD_MPN, USB_ESD_MPN, USB_LINK_COMMON, USB_LINK_FOOTPRINTS, USB_LINK_OUT, USB_LINK_PITCH, product_footprint_id
 
 ROOT = Path(__file__).resolve().parents[1]
 LIB = ROOT / "hardware/lib/ailink.pretty"
@@ -29,7 +30,7 @@ def project_model(fp, filename, *, replace=True):
 def product_variants(sources=None):
     import pcbnew
     if sources is None:
-        sources = set(FP.values()) | {'Capacitor_SMD:C_0402_1005Metric'}
+        sources = set(FP.values())
     for source in sorted(sources):
         if source.startswith('ailink:'):
             continue
@@ -148,6 +149,54 @@ def ldo_symbol():
     return sym
 
 
+def lim_sw_footprint():
+    """SGM2593D Rev.B.2 pp.3,12: rotate the land drawing to match the pin-1 top view."""
+    name = FP['LIM_SW'].split(':')[1]
+    lines = [f'(footprint "{name}" (version 20260206) (generator pcbnew) (layer "F.Cu") (attr smd)',
+             ' (descr "SGMICRO SGM2593D TDFN-2x2-6AL; Rev.B.2 p.12 lands; pad 7 = EP GND; 60% EP paste")',
+             ' (property "Reference" "U" (at 0 -2) (layer "F.Fab") (hide yes))',
+             f' (property "Value" "{name}" (at 0 2) (layer "F.Fab") (hide yes))',
+             ' (fp_poly (pts (xy -1 -0.65) (xy -0.65 -1) (xy 1 -1) (xy 1 1) (xy -1 1)) (stroke (width 0.1) (type solid)) (fill none) (layer "F.Fab"))',
+             ' (fp_rect (start -1.55 -1.25) (end 1.55 1.25) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))']
+    lines.append(' (pad "7" smd rect (at 0 0) (size 1 1.6) (layers "F.Cu" "F.Mask"))')
+    for y in (-0.4, 0.4):
+        lines.append(f' (pad "" smd rect (at 0 {y}) (size 0.8 0.6) (layers "F.Paste"))')
+    for pin, y in enumerate((-0.65, 0, 0.65, 0.65, 0, -0.65), 1):
+        x = -1.025 if pin <= 3 else 1.025  # 2.60 mm overall span
+        lines.append(f' (pad "{pin}" smd rect (at {x} {y}) (size 0.55 0.3) (layers "F.Cu" "F.Mask" "F.Paste"))')
+    lines.append(' (model "${KICAD10_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/DFN-6-1EP_2x2mm_P0.65mm_EP1x1.6mm.step" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))')
+    return '\n'.join(lines + [')', ''])
+
+
+def lim_sw_symbol():
+    """SGM2593DXTDI6G/TR current-limited switch with output discharge (TDFN-2x2-6AL)."""
+    font = '(effects (font (size 1.27 1.27)))'
+    pin_font = '(effects (font (size 1 1)))'
+    name = LIM_SW_MPN
+    body = [
+        f'(symbol "{name}" (pin_names (offset 0.508)) (in_bom yes) (on_board yes)',
+        f'(property "Reference" "U" (at 0 10.16 0) {font})',
+        f'(property "Value" "{name}" (at 0 -10.16 0) {font})',
+        f'(property "Footprint" "{FP["LIM_SW"]}" (at 0 0 0) (hide yes) {font})',
+        f'(property "Datasheet" "https://www.sg-micro.com/rect/assets/4c0699d6-d8dc-4bdd-bbb6-45bdec34c0f8/SGM2593_SGM2593D.pdf" (at 0 0 0) (hide yes) {font})',
+        f'(property "Description" "SGMICRO SGM2593D current-limited switch with quick output discharge, TDFN-2x2-6AL" (at 0 0 0) (hide yes) {font})',
+        f'(symbol "{name}_0_1" (rectangle (start -7.62 7.62) (end 7.62 -7.62) (stroke (width 0.254) (type default)) (fill (type background))))',
+        f'(symbol "{name}_1_1"',
+        # Left: IN (6), EN (4), ILIM (2)
+        f'(pin power_in line (at -10.16 5.08 0) (length 2.54) (name "VIN" {pin_font}) (number "6" {font}))',
+        f'(pin input line (at -10.16 0 0) (length 2.54) (name "EN" {pin_font}) (number "4" {font}))',
+        f'(pin passive line (at -10.16 -5.08 0) (length 2.54) (name "ILIM" {pin_font}) (number "2" {font}))',
+        # Right: OUT (1), ~{FAULT} (3)
+        f'(pin power_out line (at 10.16 5.08 180) (length 2.54) (name "VOUT" {pin_font}) (number "1" {font}))',
+        f'(pin open_collector line (at 10.16 -5.08 180) (length 2.54) (name "~{{FAULT}}" {pin_font}) (number "3" {font}))',
+        # Bottom: GND (5), EP (7)
+        f'(pin power_in line (at -2.54 -10.16 90) (length 2.54) (name "GND" {pin_font}) (number "5" {font}))',
+        f'(pin power_in line (at 2.54 -10.16 90) (length 2.54) (name "EP" {pin_font}) (number "7" {font}))',
+        '))',
+    ]
+    return sexp.parse(' '.join(body))
+
+
 def target_esd_footprint():
     """BORN TPD4S010DQAR-N, rev 2022-Jan-1-A p.4 recommended land pattern."""
     name = FP['TARGET_ESD'].split(':')[1]
@@ -168,7 +217,6 @@ def target_esd_footprint():
 
 
 def esd_symbols():
-    import sexp
     from symlib import get_symbol
     usb = get_symbol('Power_Protection', 'USBLC6-2P6', embed_name='UMW_USBLC6-2P6', value=USB_ESD_MPN,
                      extra_props={'Reference': 'D', 'Footprint': product_footprint_id(FP['USB_ESD']),
@@ -262,7 +310,6 @@ def contacts(name, rows, cols):
 
 
 def update_symbol_library(dest):
-    import sexp
     from mcu_symbol import PREVIOUS, pinout_mcu
     from symlib import BLUE_BODY_SOURCES, blue_body_symbol, get_symbol
 
@@ -272,7 +319,7 @@ def update_symbol_library(dest):
                        extra_props={'Footprint': product_footprint_id(FP['FLASH']),
                                     'Description': '64 Mbit SPI NOR Flash, WSON-8 6x5mm with exposed pad',
                                     'Datasheet': 'https://media.digikey.com/pdf/Data%20Sheets/Winbond%20PDFs/W25Q64JV_Rev_C.pdf'})
-    generated = [flash, ldo_symbol(), *esd_symbols(), phy_symbol(PHY_ID.split(':')[1]), usb_link_symbol(), *(blue_body_symbol(n) for n in BLUE_BODY_SOURCES),
+    generated = [flash, ldo_symbol(), lim_sw_symbol(), *esd_symbols(), phy_symbol(PHY_ID.split(':')[1]), usb_link_symbol(), *(blue_body_symbol(n) for n in BLUE_BODY_SOURCES),
                  pinout_mcu()]
     names = {s[1] for s in generated} | {PREVIOUS}
     lib = [s for s in lib if not (isinstance(s, list) and s[0] == 'symbol' and s[1] in names)]
@@ -291,6 +338,7 @@ def main():
     (LIB/(FP['TVS'].split(':')[1]+'.kicad_mod')).write_text(vbus_esd_footprint())
     (LIB/(FP['TARGET_ESD'].split(':')[1]+'.kicad_mod')).write_text(target_esd_footprint())
     (LIB/(FP['LDO'].split(':')[1]+'.kicad_mod')).write_text(ldo_footprint())
+    (LIB/(FP['LIM_SW'].split(':')[1]+'.kicad_mod')).write_text(lim_sw_footprint())
     product_variants()
     update_symbol_library(ROOT/'hardware/lib/ailink.kicad_sym')
     print('Project footprints and symbols generated')

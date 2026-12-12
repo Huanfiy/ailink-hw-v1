@@ -9,7 +9,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import mcu_symbol
 import usb_dual as dual
-from product_config import (FLASH_MPN, FP, GPIO_BANKS, LDO_CAP_MPN, LDO_MPN, PACK_MPN, PACK_SIGNALS, SERVICE_R_MPN,
+from product_config import (LIM_SW_MPN, LIM_IN_MPN, LIM_OUT_MPN, LIMIT_RESISTORS,
+                            FLASH_MPN, FP, GPIO_BANKS, LDO_CAP_MPN, LDO_MPN, PACK_MPN, PACK_SIGNALS, SERVICE_R_MPN,
                             J2_PINS, J6_PINS, REVISION, STATUS_MPN, TARGET_ESD_MPN, USB_ESD_MPN, VBUS_ESD_MPN,
                             product_footprint_id)
 from sexp import Sym, find
@@ -65,6 +66,12 @@ PARTS = {
     "R7": _R10K, "R8": _R10K, "R9": _R10K,
     "R30": _R1K, "R31": _R10K,
     "C1": _LDO_CAP, "C2": _LDO_CAP,
+    **dict.fromkeys(('U4', 'U5'), _ps(LIM_SW_MPN, 'SGMICRO TDFN-2x2-6AL, ILIM + quick discharge')),
+    **dict.fromkeys(('C15', 'C17'), _ps(LIM_IN_MPN, '0402 X5R 10V, 4.7uF ±20%')),
+    **dict.fromkeys(('C16', 'C18'), _ps(LIM_OUT_MPN, '0805 X5R 6.3V, 47uF ±20%, H ≤ 0.95mm')),
+    **dict.fromkeys(('R38', 'R39'), _R10K),
+    **{r: _ps(mpn, f'YAGEO {code} 0402 ±1%, {k}k, SGM2593D ILIM')
+       for r, (k, mpn, code) in LIMIT_RESISTORS.items()},
     "C3": _C100N, "C4": _C100N, "C5": _C100N, "C6": _C100N,
     **dict.fromkeys(('C7', 'C30'), _ps('GRM188R61A225KE34D', '0603 X5R 10V, 2.2uF ±10%')),
     "C31": _C100N, "C32": _C100N, "C8": _C1U, "C9": _C100N, "C28": _C47U,
@@ -89,6 +96,7 @@ def build(previous=None, *, sheet_uuid):
     S_C = d.use_symbol("ST_Nucleo", "C")
     S_MCU = d.use_symbol("ailink", mcu_symbol.NAME)
     S_LDO = d.use_symbol("ailink", LDO_MPN)
+    S_LIM = d.use_symbol("ailink", LIM_SW_MPN)
     S_PACK = d.use_symbol("Device", "R_Pack04_Split")
     S_USBC = d.use_symbol("ailink", "USB_C_Receptacle_USB2.0_16P")
     S_USBLC = d.use_symbol("ailink", "UMW_USBLC6-2P6")
@@ -166,7 +174,8 @@ def build(previous=None, *, sheet_uuid):
     divider((rgb_x, bottom_row), (rgb_x, 224))
     divider((middle, lower), (right, lower))
     divider((161, lower), (161, 224))
-    for y in (gpio_a, gpio_b):
+    limits = 161
+    for y in (gpio_a, gpio_b, limits):
         divider((right, y), (edge, y))
 
     def origin(x, y):
@@ -198,8 +207,10 @@ def build(previous=None, *, sheet_uuid):
         return part(f"R{n}", S_R, x, y, val, FP["R"], rot=rot, fields=fields)
 
     def capacitor(n, x, y, val, rot=0, fields=None):
-        fp = "Capacitor_SMD:C_0402_1005Metric" if val == "100nF" else FP["C"]
-        return part(f"C{n}", S_C, x, y, val, fp, rot=rot, fields=fields)
+        role = 'C0402' if val == '100nF' or n in (15, 17) else 'C'
+        if n in (16, 18):
+            role = 'C0805'
+        return part(f"C{n}", S_C, x, y, val, FP[role], rot=rot, fields=fields)
 
     # USB receptacle: join the reversible pairs before the flow-through ESD array.
     panel("A1   USB Type-C  /  HS", left, top)
@@ -391,8 +402,8 @@ def build(previous=None, *, sheet_uuid):
     for n, name in dual.MCU_NETS.items():
         pin_label(mcu, n, name, size=1.05, reach=9 if mcu.pin_out_dir(n)[1] else 12,
                   color=USB_INK if name in ('USB_DN', 'USB_DP', 'FS_DN', 'FS_DP') else SIGNAL_INK)
-    for n in (1, 2, 3, 4, 5, 7, 8, 9, 13, 25, 44, 45, 46, *range(55, 63),
-              65, 66, 67, 70, 71, 77, 81, 82, *range(84, 89), 95, 96, 97, 98):
+    for n in (1, 2, 3, 4, 5, 7, 8, 9, 13, 25, 44, 45, 46, 55, *range(57, 63),
+              65, 67, 70, 71, 77, 81, 82, *range(84, 89), 95, 96, 97, 98):
         d.no_connect(mcu.pin(n))
 
     panel("B2   SPI NOR flash", middle, lower)
@@ -522,7 +533,6 @@ def build(previous=None, *, sheet_uuid):
     uart_esd = protection("D3", 29, 46)
     swd_esd = protection("D2", 82, 46)
     d.no_connect(swd_esd.pin(1))
-    target_rails = {}
     lanes = {
         # ESD pad, optional (elbow x, offset from contact row).
         "TX2": (5, (48, -2)), "RX2": (4, (45, -2)),
@@ -537,12 +547,11 @@ def build(previous=None, *, sheet_uuid):
             end = (p[0]+dx, p[1]+dy)
             wire(p, end)
             d.power(net, *point(end), rot=rot)
-        elif net in ("+3V3", "VBUS"):
-            # VBUS exits above pin 2; the 3V3 drop crosses the signal rows
-            # beyond their labels, without junctions.
-            end = (70, 35) if net == "+3V3" else (68, 17)
+        elif net in ('+3V3_OUT', '+5V_OUT'):
+            # Cross the adjacent signal rows beyond their labels, without junctions.
+            end = (70, 37) if net == '+3V3_OUT' else (68, 17)
             wire(p, (end[0], p[1]), end)
-            target_rails[net] = point(end)
+            label(net, end, left=True)
         else:
             signal = net.removesuffix("_J")
             ep, jog = lanes[signal]
@@ -576,10 +585,38 @@ def build(previous=None, *, sheet_uuid):
             protected_lane('RN3' if first == 0 else 'RN4', signal, signal+"_J", pin(header, i+1), pin(array, ep),
                            resistor_x=lane_x, label_x=name_x)
 
-    # Append these two symbols without renumbering the other power references.
-    for net, rot in (("+3V3", 180), ("VBUS", 0)):
-        d.power(net, *target_rails[net], rot=rot)
-    d.power("GND", *status_ground)  # New D8 return; preserve existing power references.
+    panel('C4   J2  /  independent current limits', right, limits)
+    note('Select one rail only. Both off at reset. No backfeed.', 2, 42)
+    # Move the old J2 power symbols upstream, preserving the power-reference order.
+    for x, net in ((55, '+3V3'), (0, 'VBUS')):
+        power(net, (x+5, 14))
+    d.power('GND', *status_ground)
+    for i, (en, out, caption) in enumerate((('5V_EN', '+5V_OUT', '5 V   /   PC9   /   ~300 mA'),
+                                             ('3V3_EN', '+3V3_OUT', '3.3 V   /   PD9   /   ~150 mA'))):
+        origin(right + 55*i, limits)
+        note(caption, 2, 10)
+        sw = part(f'U{4+i}', S_LIM, 29, 18, LIM_SW_MPN, FP['LIM_SW'], fields=((0, -10), (0, -8)))
+        cin = capacitor(15+2*i, 5, 29, '4.7uF', fields=((4, -1), (4, 1)))
+        cout = capacitor(16+2*i, 43, 29, '47uF')
+        pull = resistor(38+i, 12, 29, '10k', fields=((3, -1), (3, 1)))
+        r = 36+i
+        kohm = LIMIT_RESISTORS[f'R{r}'][0]
+        lim = resistor(r, 19, 29, f'{kohm}k', fields=((3, -1), (3, 1)))
+        wire(pin(sw, 6), (5, 14), pin(cin, 1))
+        dot((5, 14))
+        wire(pin(sw, 4), (12, 18), pin(pull, 1))
+        label(en, (12, 18))
+        wire(pin(sw, 2), (19, 22), pin(lim, 1))
+        wire(pin(sw, 1), (43, 14), (52, 14))
+        wire((43, 14), pin(cout, 1))
+        dot((43, 14))
+        label(out, (52, 14), left=True)
+        d.no_connect(sw.pin(3))
+        returns = [pin(c, 2) for c in (cin, pull, lim)] + [pin(sw, 5), pin(sw, 7), pin(cout, 2)]
+        for x, y in returns:
+            wire((x, y), (x, 34))
+        rail(*[(x, 34) for x, _ in returns])
+        power('GND', (27, 34))
 
     panel("A3   USB3300  /  HS PHY", left, regulator_end)
     dual.phy_panel(d, left, regulator_end)

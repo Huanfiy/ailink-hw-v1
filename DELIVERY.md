@@ -12,7 +12,9 @@
 
 **当前阶段：38 × 20 mm VCT6 试板已布通并通过数字检查，供评审；未做实物验证，未生成制造包。**
 
-本次评审导出（PCB SHA-256 前缀 `45405a35b5d4645e`，电气原理图 `7606076c89a1e222`）：[ERC](outputs/reports/erc-report.txt) 零违规；[重填铜 DRC](outputs/reports/drc-report.json) 零违规、零未连接、零原理图一致性差异。[网表](outputs/reports/netlist-check.txt)和[装配检查](outputs/reports/assembly-check.txt)通过。
+本次评审导出（PCB SHA-256 前缀 `17752175b5d6e877`，电气原理图 `80881f8ed712d1fd`）：[ERC](outputs/reports/erc-report.txt) 零违规；[重填铜 DRC](outputs/reports/drc-report.json) 零违规、零未连接、零原理图一致性差异。[网表](outputs/reports/netlist-check.txt)和[装配检查](outputs/reports/assembly-check.txt)通过。
+
+J2 双路 SGM2593D 已接入，PC9 / PD9 独立使能，默认关闭。固件尚未适配；实测限流、浪涌和温升前不标称持续输出，见[电源与启动](product.md#电源与启动)。
 
 J3/J4 的八个孔环与 J6.1/.3/.5 已按[局部铣边规则](hardware/ailink.kicad_dru)通过；投板前仍须按[制造条件](docs/design/fab-notes.md#板规格)与板厂书面确认铣边/钻孔公差、邮票孔拼板（禁 V 割）、实际叠层 90 Ω 阻抗及 U6 盘中孔盖铜工艺。
 

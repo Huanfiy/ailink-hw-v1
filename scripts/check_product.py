@@ -82,7 +82,8 @@ def main():
         abs(pc.to_mm(board.GetDesignSettings().GetBoardThickness()) - 1.6) <= 0.05,
         "1.6 mm nominal board thickness (±0.05 mm)",
     )
-    for ref in ('D1', 'D7', 'U2', 'U3', 'J6', 'U6', 'Y1', 'JP1', 'JP2',
+    for ref in ('D1', 'D7', 'U2', 'U3', 'U4', 'U5', 'J6', 'U6', 'Y1', 'JP1', 'JP2',
+                'C15', 'C16', 'C17', 'C18', 'R36', 'R37', 'R38', 'R39',
                 'R43', 'R44', 'R45', *(f'C{i}' for i in range(19, 29))):
         check(fps[ref].GetLayer() == pcbnew.B_Cu, ref + " on back")
     for ref in ('RN1', 'RN2', 'RN3', 'RN4'):
@@ -162,7 +163,8 @@ def main():
             item.GetNetClassSlow().GetDiffPairWidth() == local and
             item.GetNetClassSlow().GetDiffPairGap() == pc.mm(0.15) for item in (p, n)),
             f'{pos} / {neg}: KiCad differential pair, 8 mil width and 0.15 mm gap')
-    main_nets = {'VBUS', '+3V3'}
+    outputs = {pcb_net_name(net) for pin, net, *_ in J2_PINS if pin in (2, 6)}
+    main_nets = {'VBUS', '+3V3', *outputs}
     local_nets = {'GND', 'VDDA', *map(pcb_net_name, ('VCAP_1', 'VCAP_2', 'PHY_1V8A', 'PHY_1V8D', 'SHIELD'))}
     expected = {**dict.fromkeys(local_nets | set(USB_NETS), local), **dict.fromkeys(main_nets, main_rail)}
     bad_defaults = [n.GetNetname() for n in board.GetNetsByName().values() if n.GetNetname() and
@@ -177,6 +179,8 @@ def main():
         width = t.GetWidth()
         if net in USB_NETS:
             allowed = (local,)
+        elif net in outputs:
+            allowed = (local, main_rail) if t.GetLayer() == pcbnew.B_Cu else (main_rail,)
         elif net in main_nets | local_nets:
             allowed = (signal, local, main_rail)
         else:
@@ -196,15 +200,26 @@ def main():
                    if len(widths) == 2 and widths[0] != widths[1])
     mixed = sorted(net for net, widths in net_widths.items() if len(widths) > 1)
     check(not steps and not mixed, f'Continuous routed widths; rail steps: {steps}; mixed nets: {mixed}')
-    # Ensure high-current VBUS & +3V3 trunks are actually 16 mil (small sense/fanout branches may be narrower).
-    vbus_16 = [t for t in tracks if t.GetClass() != 'PCB_VIA' and t.GetNetname() == 'VBUS' and t.GetWidth() >= main_rail]
-    p33_16 = [t for t in tracks if t.GetClass() != 'PCB_VIA' and t.GetNetname() == '+3V3' and t.GetWidth() >= main_rail]
-    def has_trunk(segs, pad):
-        pos = pad.GetPosition()
-        return any((s.GetStart() - pos).EuclideanNorm() <= pc.mm(0.2) or (s.GetEnd() - pos).EuclideanNorm() <= pc.mm(0.2) for s in segs)
-    check(all(has_trunk(vbus_16, p) for p in (fps['J1'].FindPadByNumber('A4'), fps['U3'].FindPadByNumber('6'), fps['J2'].FindPadByNumber('2')))
-          and all(has_trunk(p33_16, p) for p in (fps['U3'].FindPadByNumber('1'), fps['J2'].FindPadByNumber('6'))),
-          'Main VBUS (J1/U3.6/J2.2) and +3V3 (U3.1/J2.6) trunks routed at 16 mil')
+    # Measure copper contact, not just proximity to an endpoint. The 0.30 mm
+    # switch lands take 8 mil escapes; the reservoirs feed 16 mil trunks.
+    def contacts(ref, pin):
+        pad = fps[ref].FindPadByNumber(pin)
+        return {t.GetWidth() for t in tracks if t.GetClass() != 'PCB_VIA'
+                and t.GetNetCode() == pad.GetNetCode() and pad.IsOnLayer(t.GetLayer())
+                and collides(t.GetEffectiveShape(t.GetLayer()), pad.GetEffectiveShape(t.GetLayer()), 0)}
+
+    check(all(main_rail in contacts(r, p) for r, p in (
+              ('J1', 'A4'), ('U3', '6'), ('U3', '1'), ('C15', '1'), ('J2', '2'), ('J2', '6')))
+          and all(contacts(r, '1') == {local, main_rail} for r in ('C16', 'C18'))
+          and all({t.GetWidth() for t in tracks if t.GetClass() != 'PCB_VIA'
+                   and t.GetLayer() == pcbnew.In2_Cu and t.GetNetname() == net} == {main_rail}
+                  for net in outputs), '16 mil supply trunks at J1, U3, C15, reservoirs, L3 and J2')
+    check(all(contacts(r, p) == {w} for r in ('U4', 'U5') for p, w in
+              (('1', local), ('2', signal), ('4', signal), ('6', local))),
+          'Both SGM2593D switches: VIN/VOUT 8 mil, ILIM/EN 4 mil')
+    check(all(z.GetFilledPolysList(z.GetLayer()).OutlineCount() == 1 for z in board.Zones()
+              if not z.GetIsRuleArea() and z.GetLayer() in (pcbnew.In1_Cu, pcbnew.In2_Cu)),
+          'Continuous inner copper: one filled island per ground / supply zone')
     vias = [t for t in tracks if t.GetClass() == 'PCB_VIA']
     copper_layers = (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu)
     check(all(v.GetDrillValue() == pc.mm(0.30) and

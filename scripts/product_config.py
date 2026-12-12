@@ -16,9 +16,9 @@ HEADER_Y = tuple(104.65 + 2.54 * i for i in range(6))
 # J2 2x6 straddle header, product.md §5.1: (pin, net, face, silk label).
 # Odd pins are the front row (UART), even pins the back row (SWD + power).
 J2_PINS = (
-    (1, 'TX2_J', 'F', 'TX2'),      (2, 'VBUS', 'B', '5V'),
+    (1, 'TX2_J', 'F', 'TX2'),      (2, '+5V_OUT', 'B', '5V'),
     (3, 'RX2_J', 'F', 'RX2'),      (4, 'T_nRESET_J', 'B', 'nRST'),
-    (5, 'GND', 'F', 'GND'),         (6, '+3V3', 'B', '3V3'),
+    (5, 'GND', 'F', 'GND'),         (6, '+3V3_OUT', 'B', '3V3'),
     (7, 'TX1_J', 'F', 'TX1'),      (8, 'T_SWCLK_J', 'B', 'CLK'),
     (9, 'RX1_J', 'F', 'RX1'),      (10, 'T_SWDIO_J', 'B', 'DIO'),
     (11, 'GND', 'F', 'GND'),        (12, 'GND', 'B', 'GND'),
@@ -54,6 +54,13 @@ TARGET_ESD_MPN = 'TPD4S010DQAR-N'
 
 LDO_MPN = 'BCT2057ELT33-TR'
 LDO_CAP_MPN = 'GRM188R61E475KE11D'
+LIM_SW_MPN = 'SGM2593DXTDI6G/TR'
+LIM_IN_MPN = 'CL05A475MP5NUNC'
+LIM_OUT_MPN = 'CL21A476MQCLRNC'
+# Fixed ILIM: kΩ, fitted MPN, LCSC. SGM2593D Rev.B.2 eq. (1), typical only.
+LIMIT_RESISTORS = {'R36': (23.2, 'RC0402FR-0723K2L', 'C163477'),
+                   'R37': (47, 'RC0402FR-0747KL', 'C93943')}
+LIMIT_TYP_MA = {ref: round(6612 / kohm**0.982) for ref, (kohm, *_) in LIMIT_RESISTORS.items()}
 PACK_MPN = '4D02WGJ0101TCE'
 # Isolated elements A–D: MCU pad n, connector/ESD pad 9-n. RN1.D is unused.
 PACK_SIGNALS = {'RN1': ('T_SWDIO', 'T_SWCLK', 'T_nRESET'),
@@ -67,6 +74,9 @@ SERVICE_R_MPN = 'RC0402FR-07220RL'
 FP = {
     "R": "Resistor_SMD:R_0402_1005Metric",
     "C": "Capacitor_SMD:C_0603_1608Metric",
+    "C0402": "Capacitor_SMD:C_0402_1005Metric",
+    "C0805": "Capacitor_SMD:C_0805_2012Metric",
+    "LIM_SW": "ailink:SGM2593D_TDFN2x2-6AL",
     "MCU": "Package_QFP:LQFP-100_14x14mm_P0.5mm",
     "OSC": "ailink:ASE_3225",
     "PHY": "ailink:USB3300_QFN32_EP_VIPPO",

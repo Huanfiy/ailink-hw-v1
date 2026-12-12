@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 
 import pcbnew
+from product_config import LIM_SW_MPN, LIM_OUT_MPN, LIM_IN_MPN, LIMIT_RESISTORS
 from product_config import USB_LINKS, USB_LINK_COMMON, USB_LINK_OUT, USB_LINK_PITCH
 
 
@@ -25,7 +26,10 @@ def check(directory, board_path):
     bom = read_rows(directory/'ailink-bom.csv')
     positions = read_rows(directory/'ailink-positions.csv')
     fitted = {ref for ref, fp in fps.items() if not fp.GetAttributes() & pcbnew.FP_DNP}
-    required = {'U1', 'Y1', 'C19', 'D1', 'R5', 'U6', 'R43', 'R44', 'R45',
+    limit_parts = {'U4': LIM_SW_MPN, 'U5': LIM_SW_MPN, 'C15': LIM_IN_MPN, 'C17': LIM_IN_MPN,
+                   'C16': LIM_OUT_MPN, 'C18': LIM_OUT_MPN, 'R38': 'RC0402JR-0710KL', 'R39': 'RC0402JR-0710KL',
+                   **{ref: mpn for ref, (_, mpn, _) in LIMIT_RESISTORS.items()}}
+    required = {*limit_parts, 'U1', 'Y1', 'C19', 'D1', 'R5', 'U6', 'R43', 'R44', 'R45',
                 *(f'C{n}' for n in range(20, 28)), *USB_LINKS.values()}
     for rows, flag, kind in ((bom, pcbnew.FP_EXCLUDE_FROM_BOM, 'BOM'),
                              (positions, pcbnew.FP_EXCLUDE_FROM_POS_FILES, 'positions')):
@@ -38,6 +42,20 @@ def check(directory, board_path):
     for ref in fps.keys() - fitted:
         if any(p.IsOnLayer(layer) for p in fps[ref].Pads() for layer in (pcbnew.F_Paste, pcbnew.B_Paste)):
             raise ValueError(f'{ref}: DNP footprint has a paste aperture')
+    for ref, mpn in limit_parts.items():
+        if (bom[ref]['MPN'] != mpn or fps[ref].GetFieldText('MPN') != mpn
+                or positions[ref]['Val'] != bom[ref]['Value'] or fps[ref].GetValue() != bom[ref]['Value']):
+            raise ValueError(f'{ref}: inconsistent limiter part in BOM, PCB or placement')
+    for ref, (kohm, _, code) in LIMIT_RESISTORS.items():
+        if bom[ref]['Value'] != f'{kohm}k' or code not in bom[ref]['Spec'].split():
+            raise ValueError(f'{ref}: expected {kohm}k / {code}')
+    for ref in ('U4', 'U5'):
+        fp = fps[ref]
+        paste = [p for p in fp.Pads() if p.IsOnLayer(pcbnew.B_Paste)]
+        windows = [pcbnew.ToMM(p.GetSize()) for p in paste if not p.GetNumber()]
+        if (sorted(p.GetNumber() for p in paste) != ['', '', '1', '2', '3', '4', '5', '6']
+                or windows != [(0.8, 0.6)] * 2 or any(p.IsOnLayer(pcbnew.F_Paste) for p in fp.Pads())):
+            raise ValueError(f'{ref}: expected 6 rear leads and 60% split EP paste')
     pair = {USB_LINK_COMMON, USB_LINK_OUT['HS']}
     arms = {}
     for pol, ref in USB_LINKS.items():
@@ -68,7 +86,7 @@ def check(directory, board_path):
     if not (dn.x == dp.x and dn.y < dp.y and hs_dn == hs_dp and hs_dn.x > 0 and hs_dn.y == 0
             and fs_dn.x == fs_dp.x == 0 and fs_dn.y == -fs_dp.y < 0):
         raise ValueError('JP1/JP2: expected DN above DP, HS right and FS outward')
-    print(f'PASS: HS default, {len(bom)} BOM references, {len(positions)} placements; JP1/JP2 mirrored; paste and centres on 2–3')
+    print(f'PASS: HS default, {len(bom)} BOM references, {len(positions)} placements; SGM2593D parts and split EP paste; JP1/JP2 mirrored; paste and centres on 2–3')
 
 
 if __name__ == '__main__':

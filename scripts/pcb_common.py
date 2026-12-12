@@ -32,8 +32,8 @@ def pad_escape_width(board, pad):
     """Width for a pad's local escape, not a whole-net routing default."""
     net = pad.GetNetname()
     ref = pad.GetParentFootprint().GetReference()
-    if net == '+3V3' and ref not in ('U3', 'J2'):
-        return route_width(board, 'GND')  # same 8 mil as local plane escapes
+    if (net == '+3V3' and ref != 'U3') or (ref in ('U4', 'U5') and pad.GetNumber() in ('1', '6')):
+        return route_width(board, 'GND')  # 8 mil plane and narrow DFN escapes
     if net == 'GND' and ref in ('J1', 'J2', 'D7'):
         return route_width(board, 'VBUS')  # connector returns and the input TVS
     return route_width(board, net)

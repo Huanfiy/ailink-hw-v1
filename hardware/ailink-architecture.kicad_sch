@@ -284,7 +284,7 @@
 	)
 	(polyline
 		(pts
-			(xy 161 207) (xy 161 235) (xy 349 235)
+			(xy 161 207) (xy 161 235) (xy 276 235)
 		)
 		(stroke
 			(width 0.45)
@@ -828,6 +828,32 @@
 		)
 		(uuid "ffd1ecba-396f-4603-a795-f8a2a59c2697")
 	)
+	(rectangle (start 276 199) (end 333 215) (radius 2.3)
+		(stroke (width 0.38) (type solid) (color 21 109 89 1))
+		(fill (type color) (color 232 246 237 1)) (uuid "41d7310a-3131-4ad4-b85d-c93f8e1229be"))
+	(polyline (pts (xy 333 207) (xy 349 207))
+		(stroke (width 0.45) (type solid) (color 21 109 89 1)) (fill (type none)) (uuid "b649d0dc-bc5c-4e6f-bea5-e31f260b47dc"))
+	(polyline (pts (xy 274.25 206.05) (xy 276 207) (xy 274.25 207.95))
+		(stroke (width 0.38) (type solid) (color 21 109 89 1)) (fill (type none)) (uuid "07f53614-ae62-4671-895d-b843be5ed097"))
+	(text "U5   SGM2593D" (exclude_from_sim no) (at 304.5 204.9 0)
+		(effects (font (face "Noto Sans CJK SC") (size 2.1 2.1) (thickness 0.16) (color 40 62 79 1)))
+		(uuid "613c7717-271c-48ba-847a-19cf7e004c50"))
+	(text "PD9 使能  ·  约 150 mA" (exclude_from_sim no) (at 304.5 210 0)
+		(effects (font (face "Noto Sans CJK SC") (size 1.65 1.65) (thickness 0.16) (color 40 62 79 1)))
+		(uuid "d0f03f99-175c-462b-8112-6b87180b6049"))
+	(rectangle (start 276 227) (end 333 243) (radius 2.3)
+		(stroke (width 0.38) (type solid) (color 157 76 31 1))
+		(fill (type color) (color 255 242 230 1)) (uuid "1010dcc8-b7fc-4e8c-9a9f-8fdc1c25df6a"))
+	(polyline (pts (xy 333 235) (xy 349 235))
+		(stroke (width 0.45) (type solid) (color 157 76 31 1)) (fill (type none)) (uuid "b94e9bbd-30dc-446b-a3da-900203209a68"))
+	(polyline (pts (xy 274.25 234.05) (xy 276 235) (xy 274.25 235.95))
+		(stroke (width 0.38) (type solid) (color 157 76 31 1)) (fill (type none)) (uuid "26343eef-3bd9-4e4a-b896-acf490dc87df"))
+	(text "U4   SGM2593D" (exclude_from_sim no) (at 304.5 232.9 0)
+		(effects (font (face "Noto Sans CJK SC") (size 2.1 2.1) (thickness 0.16) (color 40 62 79 1)))
+		(uuid "4aebc41e-6c80-49f8-bf3a-442a9036ffcf"))
+	(text "PC9 使能  ·  约 300 mA" (exclude_from_sim no) (at 304.5 238 0)
+		(effects (font (face "Noto Sans CJK SC") (size 1.65 1.65) (thickness 0.16) (color 40 62 79 1)))
+		(uuid "1b773c17-8603-4826-ad35-76d98eef6e94"))
 	(text "U2   SPI NOR Flash"
 		(exclude_from_sim no)
 		(at 45 111.85 0)
@@ -960,7 +986,7 @@
 		)
 		(uuid "16348688-f7a2-4299-93f5-4d675543813a")
 	)
-	(text "板内 +3V3 直出"
+	(text "+3V3_OUT"
 		(exclude_from_sim no)
 		(at 373 210 0)
 		(effects
@@ -1013,7 +1039,7 @@
 		)
 		(uuid "308bcbd3-aee6-4962-91f1-543c62cde604")
 	)
-	(text "两路电源常通，仅供输出；自供电目标勿接这两针"
+	(text "独立使能，复位默认关断；自供电目标勿接两根电源针"
 		(exclude_from_sim no)
 		(at 398 165 0)
 		(effects
@@ -1405,7 +1431,7 @@
 		)
 		(uuid "b4ee3e0c-4c9c-4744-8220-bdaa9a31e237")
 	)
-	(text "USB VBUS 直出"
+	(text "+5V_OUT"
 		(exclude_from_sim no)
 		(at 373 238 0)
 		(effects
@@ -1470,7 +1496,7 @@
 		)
 		(uuid "c3c5fba1-5d39-4c19-952d-07957753d5c6")
 	)
-	(text "5 V 直连 USB，无板上过流保护。"
+	(text "典型限流点；目标只取一路，禁止反灌。"
 		(exclude_from_sim no)
 		(at 397 247 0)
 		(effects
@@ -1788,7 +1814,7 @@
 	)
 	(polyline
 		(pts
-			(xy 234 207) (xy 349 207)
+			(xy 234 207) (xy 276 207)
 		)
 		(stroke
 			(width 0.45)

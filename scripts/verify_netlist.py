@@ -6,6 +6,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import netlist
+from product_config import LIM_SW_MPN, LIM_IN_MPN, LIM_OUT_MPN, LIMIT_RESISTORS, LIMIT_TYP_MA
 from product_config import CLOCK_NETS, GPIO_BANKS, LDO_MPN, LDO_CAP_MPN, PACK_MPN, PACK_SIGNALS, SERVICE_R_MPN, J2_PINS, J6_PINS, FP, STATUS_MPN, TARGET_ESD_MPN, USB_ESD_MPN, VBUS_ESD_MPN, pcb_net_name, product_footprint_id
 
 HW = os.environ.get('AILINK_HW', os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hardware"))
@@ -77,8 +78,7 @@ def main():
     for name, pads in [('USB_DN', ('JP1-2', 'J1-A7', 'J1-B7', 'D1-1', 'D1-6')),
                        ('USB_DP', ('JP2-2', 'J1-A6', 'J1-B6', 'D1-3', 'D1-4')),
                        ('VBUS', ('J1-A4', 'J1-A9', 'J1-B4', 'J1-B9', 'U3-6', 'U3-4',
-                                 'C1-1', 'D1-5', 'D7-1', 'R44-1',
-                                 *(f'J2-{pin}' for pin, net, *_ in J2_PINS if net == 'VBUS')))]:
+                                 'C1-1', 'D1-5', 'D7-1', 'R44-1', 'U4-6', 'C15-1'))]:
         if nets.get(pcb_net_name(name)) != {tuple(p.split('-')) for p in pads}:
             FAIL.append(f'{name}: expected exactly {pads}')
     if 'F1' in components or 'VBUS_P' in nets:
@@ -99,6 +99,11 @@ def main():
     expect(nets, pad2net, "GND", "U3-3", "U3-0", "C1-2", "C2-2")
     for ref, mpn, value, role in [('U3', LDO_MPN, LDO_MPN, 'LDO'),
                                   *((r, LDO_CAP_MPN, '4.7uF', 'C') for r in ('C1', 'C2')),
+                                  *((r, LIM_SW_MPN, LIM_SW_MPN, 'LIM_SW') for r in ('U4', 'U5')),
+                                  *((r, LIM_IN_MPN, '4.7uF', 'C0402') for r in ('C15', 'C17')),
+                                  *((r, LIM_OUT_MPN, '47uF', 'C0805') for r in ('C16', 'C18')),
+                                  *((r, mpn, f'{k}k', 'R') for r, (k, mpn, _) in LIMIT_RESISTORS.items()),
+                                  *((r, 'RC0402JR-0710KL', '10k', 'R') for r in ('R38', 'R39')),
                                   *((r, PACK_MPN, '100', 'PACK') for r in PACK_SIGNALS),
                                   *((r, SERVICE_R_MPN, '220', 'R') for r in ('R25', 'R26'))]:
         p = components.get(ref, {})
@@ -168,14 +173,25 @@ def main():
         expect(nets, pad2net, f"ACT_{name}_A", f"R{32+i}-2", f"D{10+i}-2")
         expect(nets, pad2net, f"LED_{name}", f"D{10+i}-1")
         assert f"LED_{name}" != name
-    # Direct rail outputs; neither supply is switched.
-    if any(name.rsplit('/', 1)[-1] in {'+3V3_OUT', '+5V_OUT', 'PWR_OUT_EN', 'U4_ILIM', 'U5_ILIM'} for name in nets):
-        FAIL.append('obsolete switched supply net remains')
-    for ref in ('U4', 'U5', 'R36', 'R37', 'R38', 'C15', 'C16', 'C17', 'C18', 'D6'):
-        if ref in components:
-            FAIL.append(f'obsolete switched supply or console clamp {ref} remains')
+    # Only the switch, reservoir and J2 may touch an output. Each enable has
+    # its own MCU pin and default-off pull-down; ILIM is never GPIO-driven.
+    expect(nets, pad2net, '+3V3', 'U5-6', 'C17-1')
+    expect(nets, pad2net, 'GND', 'U4-5', 'U4-7', 'U5-5', 'U5-7', 'C15-2', 'C16-2',
+           'C17-2', 'C18-2', 'R36-2', 'R37-2', 'R38-2', 'R39-2')
+    expect_nc(pad2net, 'U4-3', 'U5-3')
+    for name, nodes in {
+            '+5V_OUT': {('U4', '1'), ('C16', '1'), ('J2', '2')},
+            '+3V3_OUT': {('U5', '1'), ('C18', '1'), ('J2', '6')},
+            '5V_EN': {('U1', '66'), ('U4', '4'), ('R38', '1')},
+            '3V3_EN': {('U1', '56'), ('U5', '4'), ('R39', '1')}}.items():
+        if nets.get(pcb_net_name(name)) != nodes:
+            FAIL.append(f'{name}: expected exactly {sorted(nodes)}')
+    for sw, ref in (('U4', 'R36'), ('U5', 'R37')):
+        if nets.get(pad2net.get((sw, '2'))) != {(sw, '2'), (ref, '1')}:
+            FAIL.append(f'{sw} ILIM must connect only to {ref}.1')
+        print(f'{ref} = {LIMIT_RESISTORS[ref][0]}k, SGM2593D nominal ILIM ~{LIMIT_TYP_MA[ref]} mA')
     for ref in components:
-        if ref in ("X1", "C10", "C11", "R6", "SW1", "SW2", "H1", "H2", "H3", "H4", "TP1", "TP2", "TP3", "TP4", "TP5", "TP6", "TP7"):
+        if ref in ("D6", "X1", "C10", "C11", "R6", "SW1", "SW2", "H1", "H2", "H3", "H4", "TP1", "TP2", "TP3", "TP4", "TP5", "TP6", "TP7"):
             FAIL.append(f"obsolete component {ref} remains")
 
     # ---- J2 straddle header: every pin, net and face from the product table ----
@@ -229,8 +245,8 @@ def main():
 
     # ---- NC pins (ER-10) ----
     expect_nc(pad2net,
-              *(f'U1-{n}' for n in (1, 2, 3, 4, 5, 7, 8, 9, 13, 25, 44, 45, 46, *range(55, 63),
-                                    65, 66, 67, 70, 71, 77, 81, 82, *range(84, 89), 95, 96, 97, 98)),
+              *(f'U1-{n}' for n in (1, 2, 3, 4, 5, 7, 8, 9, 13, 25, 44, 45, 46, 55, *range(57, 63),
+                                    65, 67, 70, 71, 77, 81, 82, *range(84, 89), 95, 96, 97, 98)),
               'U6-3', 'U6-5', 'U6-10', 'U6-27', 'J1-A8', 'J1-B8', 'U3-2', 'U3-5')
 
     # ---- no unexpected net merges: all these must be distinct ----
