@@ -21,7 +21,7 @@ from sexp import Sym, dumps, find, find_all, parse
 def signature(schematic):
     tree = netlist.export(schematic)
     comps = netlist.components(tree)
-    return ({ref: (v['path'].split('/')[-1], v['footprint'], v['value'], v['dnp'],
+    return ({ref: ({p.rsplit('/', 1)[-1] for p in v['paths']}, v['footprint'], v['value'], v['dnp'],
                    v['exclude_bom'], v['exclude_pos'], v['properties']) for ref, v in comps.items()},
             {k: set(v) for k, v in netlist.nets(tree).items()})
 

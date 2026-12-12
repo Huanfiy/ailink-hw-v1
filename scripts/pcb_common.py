@@ -139,7 +139,8 @@ def load_footprint(fpid, jumper_groups=()):
 
 def sync_symbol_link(fp, meta):
     """Refresh F8 association metadata only, never pad nets or physical items."""
-    fp.SetPath(pcbnew.KIID_PATH(meta['path']))
+    if fp.GetPath().AsString() not in meta['paths']:
+        fp.SetPath(pcbnew.KIID_PATH(meta['path']))
     fp.SetSheetfile(meta['sheetfile'])
     fp.SetSheetname(meta['sheetname'])
     fp.SetFilters(meta['filters'])

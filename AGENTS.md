@@ -4,7 +4,7 @@
 
 ## 1. 项目概貌
 
-ailink 是基于 STM32F446RET6 的 KiCad 硬件工程，提供 USB-C 双 UART、CMSIS-DAP v2 与 8 路 GPIO；现行 v0.5 统一按 USB3300 HS 交付，保留片内 PHY 手工选焊，38 × 20 mm、四层、双面布局、无用户按键。配套固件在相邻仓库 [../ai-link/](../ai-link/)，不在本仓库构建。
+ailink 的 VCT6 试板基于 STM32F446VCT6（LQFP100），提供 USB-C 双 UART、CMSIS-DAP v2 与 8 路 GPIO；v0.5 默认 USB3300 HS，保留片内 PHY 手工选焊，38 × 20 mm、四层、双面布局、无用户按键。配套固件在相邻仓库 [../ai-link/](../ai-link/)，不在本仓库构建。
 
 [product.md](product.md) 定义产品要求；实际布线进度、检查和放行结论查 [DELIVERY.md](DELIVERY.md)。
 
@@ -16,7 +16,7 @@ ailink 是基于 STM32F446RET6 的 KiCad 硬件工程，提供 USB-C 双 UART、
 | 查进度、阻塞、交付结论 | [DELIVERY.md](DELIVERY.md)：状态与检查、导出入口 |
 | 查外形、层叠、装配与正反面方向 | [设计说明](docs/design/ailink-compact-pcb-design.md)；[布局图](docs/design/layout-options.svg)、[排针剖面](docs/design/header-cross-section.svg) |
 | 查制造与装配条件 | [fab-notes.md](docs/design/fab-notes.md)：随制造包交付给板厂/装配方的条件，由 `export_all.sh fabrication` 复制进 ZIP |
-| 查首样投板、采购 BOM 与成本 | [manufacturing-bom-cost.md](docs/notes/manufacturing-bom-cost.md)：投板资料清单、板厂/SMT 下单核对表、30 种 MPN 合并采购 BOM 与分档成本估算 |
+| 查首样投板、采购 BOM 与成本 | [manufacturing-bom-cost.md](docs/notes/manufacturing-bom-cost.md)：投板资料清单、板厂/SMT 下单核对表、合并采购 BOM 与分档成本估算（VCT6 需重新询价） |
 | 修改 KiCad 工程 | [hardware/](hardware/)：[完整电气原理图](hardware/ailink.kicad_sch)、[系统架构页（仅图形）](hardware/ailink-architecture.kicad_sch)、[PCB](hardware/ailink.kicad_pcb)、[项目配置](hardware/ailink.kicad_pro)、[局部 DRC 规则](hardware/ailink.kicad_dru) |
 | 修改符号、封装与模型 | [hardware/lib/](hardware/lib/)；[符号表](hardware/sym-lib-table)、[封装表](hardware/fp-lib-table)；生成入口 [gen_product_lib.py](scripts/gen_product_lib.py) |
 | 修改电路或布局生成逻辑 | [gen_sch.py](scripts/gen_sch.py) 与 [usb_dual.py](scripts/usb_dual.py) 电路与 USB 选焊路径；[gen_pcb.py](scripts/gen_pcb.py) 布局；[product_config.py](scripts/product_config.py) 尺寸、保护区域、网络集合、J2 脚序、封装表与版本号的唯一来源（不依赖 pcbnew）；[pcb_common.py](scripts/pcb_common.py) 路径与铜对象 / 焊盘助手；[netlist.py](scripts/netlist.py) 网表导出与解析 |
@@ -50,7 +50,9 @@ python3 scripts/si_check.py hardware/ailink.kicad_pcb
 
 ## 4. 修改与验收底线
 
-**改 KiCad 工程配置前先确认项目已关闭。** 写入主工程的 `.kicad_pro`（如设计规则、网络类、预设尺寸）前，先检查本项目的 KiCad 会话或锁文件。若用户正在看图、工程仍打开或无法确认已关闭，必须用 `ask_user` 提醒用户保存手工改动，关闭本项目的 PCB/原理图编辑器和项目管理器；等用户明确确认后再写。旧会话退出时可能把旧配置写回。关闭后先重读磁盘文件，保留用户刚保存的改动；写完从磁盘重新加载核对规则。只读检查无需关闭项目。
+**关闭整个工程只针对写主 `.kicad_pro`。** 改设计规则、网络类、预设尺寸等工程配置前先查会话和锁；若项目仍打开或无法确认已关闭，用 `ask_user` 请用户保存并关闭本项目的编辑器和项目管理器，确认后重读磁盘配置再改，改后从磁盘核对。
+
+**看图不阻塞改图。** 只读检查、隔离副本，以及不写 `.kicad_pro` 的图纸或 PCB 局部修改，无需仅因有锁就请用户退出。改图以最新磁盘文件为基线，写回前核对未被改写；若发现用户也在编辑同一文件或磁盘版本已变，先协调或合并。写回后提醒从磁盘重新载入，不要用旧窗口覆盖新版。
 
 1. **先保留工作板，再做候选**。`hardware/` 含已编辑布线，生成脚本不能完整替代，禁止直接重建覆盖；候选经检查与评审后才替换。路径控制见 `pcb_common.py` 的 `AILINK_HW` / `AILINK_PCB`；逐脚本核对支持范围，`gen_product_lib.py` 仍直接写主工程库。
 2. **不靠降低标准消除报错**。不得擅改产品脚序、保护拓扑、制造规则、实际焊盘尺寸或新增 DRC 忽略项；不得为清告警删掉仍有连接用途的过孔。布局与普通扇出可评估重排，旧坐标不等于产品硬约束。

@@ -9,8 +9,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import mcu_symbol
 import usb_dual as dual
-from product_config import (FLASH_MPN, FP, GPIO_BANKS, INTERFACE_SERIES_MPN, INTERFACE_SERIES_OHMS,
-                            J2_PINS, J6_PINS, REVISION, STATUS_MPN, VBUS_ESD_MPN, product_footprint_id)
+from product_config import (FLASH_MPN, FP, GPIO_BANKS, LDO_CAP_MPN, LDO_MPN, PACK_MPN, PACK_SIGNALS, SERVICE_R_MPN,
+                            J2_PINS, J6_PINS, REVISION, STATUS_MPN, TARGET_ESD_MPN, USB_ESD_MPN, VBUS_ESD_MPN,
+                            product_footprint_id)
 from sexp import Sym, find
 from sch_writer import BODY_INK, FIELD_FACE, INK, LABEL_FACE, SIGNAL_INK, USB_INK, SchDoc
 
@@ -35,18 +36,20 @@ _R1K = _ps("RC0402JR-071KL", "0402 ±5%")
 _R1M = _ps("RC0402JR-071ML", "0402 ±5%")
 _C100N = _ps("CC0402KRX7R7BB104", "0402 X7R 16V")
 _C1U = _ps("CL10A105KA8NNNC", "0603 X7R/X5R 25V")
-_C22U = _ps("CL10A225KA8NNNC", "0603 X7R/X5R 25V")
+_LDO_CAP = _ps(LDO_CAP_MPN, "0603 X5R 25V, 4.7uF ±10%")
 _C47U = _ps("GRM188R60J475KE19D", "0603 X5R 6.3V, 4.7uF ±10%")
 _C10N = _ps("CC0603KRX7R9BB103", "0603 X7R 50V")
-_SRV = _ps("SRV05-4.TCT", "SOT-23-6 4ch ESD, C~3pF/线")
+_TARGET_ESD = _ps(TARGET_ESD_MPN, "BORN C6165130; DFN2510-10L, 4ch ESD")
 _HDR14 = _ps("PinHeader 1x4 2.54 直针", "PinHeader 1x4 2.54 直针")
 
 PARTS = {
-    "U1": _ps("STM32F446RET6", "LQFP64"),
+    "U1": _ps("STM32F446VCT6", "LQFP100"),
     "U2": _ps(FLASH_MPN, "WSON-8 6x5mm, EP to GND"),
-    "U3": _ps("AP2112K-3.3TRG1", "SOT-23-5 600mA"),
-    "D1": _ps("USBLC6-2SC6", "SOT-23-6 超低容USB ESD"),
-    "D2": _SRV, "D3": _SRV, "D4": _SRV, "D5": _SRV,
+    "U3": _ps(LDO_MPN, "Broadchip C2924396; DFN2x2-6L, 3.3V"),
+    **dict.fromkeys(PACK_SIGNALS, _ps(PACK_MPN, "UNI-ROYAL C48442; 4 x 100R ±5%, isolated, convex 0402x4")),
+    **dict.fromkeys(('R25', 'R26'), _ps(SERVICE_R_MPN, "0402 ±1%")),
+    "D1": _ps(USB_ESD_MPN, "UMW C29780639; SOT-563, 2ch USB ESD"),
+    **dict.fromkeys(("D2", "D3", "D4", "D5"), _TARGET_ESD),
     "D7": _ps(VBUS_ESD_MPN, "宏嘉诚 C7420372; DFN1006-2L 双向ESD, 5V, 5A (8/20µs)"),
     "D8": _ps(STATUS_MPN, "Worldsemi C52917434; SMD2020-4P, 3.3V addressable RGB"),
     "D9": _ps("KT-0603G", "0603绿色,VF~3V@2mA"),
@@ -61,13 +64,12 @@ PARTS = {
     "R4": _R10K, "R5": _R10K,
     "R7": _R10K, "R8": _R10K, "R9": _R10K,
     "R30": _R1K, "R31": _R10K,
-    "C1": _C1U, "C2": _C22U,
+    "C1": _LDO_CAP, "C2": _LDO_CAP,
     "C3": _C100N, "C4": _C100N, "C5": _C100N, "C6": _C100N,
-    "C7": _C47U, "C8": _C1U, "C9": _C100N, "C28": _C47U,
+    **dict.fromkeys(('C7', 'C30'), _ps('GRM188R61A225KE34D', '0603 X5R 10V, 2.2uF ±10%')),
+    "C31": _C100N, "C32": _C100N, "C8": _C1U, "C9": _C100N, "C28": _C47U,
     "C12": _C100N, "C13": _C10N, "C14": _C100N, "C29": _C100N,
 }
-PARTS.update({ref: _ps(INTERFACE_SERIES_MPN[ohms], "0402 ±1%")
-              for ref, ohms in INTERFACE_SERIES_OHMS.items()})
 for i in range(32, 36):
     PARTS[f"R{i}"] = _ps("RC0402FR-071K3L", "1.3k 1%; activity LED approx 1mA")
 for i in range(10, 14):
@@ -86,10 +88,11 @@ def build(previous=None, *, sheet_uuid):
     S_R = d.use_symbol("ST_Nucleo", "R")
     S_C = d.use_symbol("ST_Nucleo", "C")
     S_MCU = d.use_symbol("ailink", mcu_symbol.NAME)
-    S_LDO = d.use_symbol("Regulator_Linear", "AP2112K-3.3")
+    S_LDO = d.use_symbol("ailink", LDO_MPN)
+    S_PACK = d.use_symbol("Device", "R_Pack04_Split")
     S_USBC = d.use_symbol("ailink", "USB_C_Receptacle_USB2.0_16P")
-    S_USBLC = d.use_symbol("ailink", "USBLC6-2SC6")
-    S_SRV = d.use_symbol("ailink", "SRV05-4_Array")
+    S_USBLC = d.use_symbol("ailink", "UMW_USBLC6-2P6")
+    S_TARGET_ESD = d.use_symbol("ailink", TARGET_ESD_MPN)
     S_TVS = d.use_symbol("ailink", "D_TVS")
     S_FBEAD = d.use_symbol("Device", "FerriteBead")
     S_RGB = d.use_symbol("LED", "WS2812B-2020")
@@ -228,7 +231,7 @@ def build(previous=None, *, sheet_uuid):
     # The two inner J1 pins line up with the two flow-through channels.
     # Matching local labels explicitly net both pads of each channel together;
     # no drawn bypass around D1 is needed.
-    esd = part("D1", S_USBLC, 60, pin(usb, "B7")[1], "USBLC6-2SC6", FP["SOT236"],
+    esd = part("D1", S_USBLC, 60, pin(usb, "B7")[1], USB_ESD_MPN, FP["USB_ESD"],
                fields=((8, 8), (8, 10)))
     for inner, outer, inlet, outlet, net in (
             ("B7", "A7", 1, 6, "USB_DN"),
@@ -269,24 +272,27 @@ def build(previous=None, *, sheet_uuid):
     power("VBUS", (4, rail_y))
     tvs = part("D7", S_TVS, tvs_x, shunt_y, VBUS_ESD_MPN, FP["TVS"], rot=270,
                fields=((6, -1), (6, 1)))
-    cin = capacitor(1, cin_x, shunt_y, "1uF")
-    ldo = part("U3", S_LDO, 48, rail_y+2, "AP2112K-3.3", FP["LDO"],
+    cin = capacitor(1, cin_x, shunt_y, "4.7uF")
+    ldo = part("U3", S_LDO, 48, rail_y+2, LDO_MPN, FP["LDO"],
                fields=((0, -9), (0, -7)))
-    rail((4, rail_y), (tvs_x, rail_y), (cin_x, rail_y), (en_x, rail_y), pin(ldo, 1))
+    rail((4, rail_y), (tvs_x, rail_y), (cin_x, rail_y), (en_x, rail_y), pin(ldo, 6))
     wire((tvs_x, rail_y), pin(tvs, 1))
     ground(tvs, baseline=gnd_y)
     wire((cin_x, rail_y), pin(cin, 1))
     ground(cin, baseline=gnd_y)
-    en = pin(ldo, 3)
+    en = pin(ldo, 4)
     wire((en_x, rail_y), (en_x, en[1]), en)
-    ground(ldo, baseline=gnd_y)
-    d.no_connect(ldo.pin(4))
+    ground(ldo, 3, baseline=gnd_y)
+    ep = pin(ldo, 0)
+    wire(ep, (ep[0], gnd_y), (pin(ldo, 3)[0], gnd_y))
+    dot((pin(ldo, 3)[0], gnd_y))
+    d.no_connect(ldo.pin(2))
 
-    cout = capacitor(2, cout_x, shunt_y, "2.2uF")
+    cout = capacitor(2, cout_x, shunt_y, "4.7uF")
     pr = resistor(30, 66, rail_y, "1k", 90)
     led = part("D9", S_LED, led_x, shunt_y, "PWR_LED_GREEN", FP["PWR_LED"], rot=90,
                fields=((9, -1), (9, 1)))
-    rail(pin(ldo, 5), (cout_x, rail_y), pin(pr, 1))
+    rail(pin(ldo, 1), (cout_x, rail_y), pin(pr, 1))
     power("+3V3", (cout_x, rail_y))
     wire((cout_x, rail_y), pin(cout, 1))
     ground(cout, baseline=gnd_y)
@@ -300,38 +306,41 @@ def build(previous=None, *, sheet_uuid):
     right_bank = middle + 54
     top_bus, top_parts, top_return = 12, 17, 22
     low_bus, low_parts, low_return = 40, 45, 50
-    panel("B1   STM32F446  /  LQFP64 top view", middle, top)
+    panel("B1   STM32F446  /  LQFP100 top view", middle, top)
     origin(core_x, core_y)
-    mcu = part("U1", S_MCU, 0, 0, "STM32F446RET6", FP["MCU"],
+    mcu = part("U1", S_MCU, 0, 0, "STM32F446VCT6", FP["MCU"],
                fields=((0, -2), (0, 1)))
 
     # VDD and reset above the crystal and analog supply filter.
     origin(middle, top)
-    bypass_x = (8, 20, 32, 44)
+    bypass_x = (5, 13, 21, 29, 37, 45)
     mid_tap = (bypass_x[0] + bypass_x[-1]) // 2
     bulk_x = 54
     taps = sorted((*bypass_x, mid_tap, bulk_x))
     rail(*[(x, top_bus) for x in taps])
     power("+3V3", (mid_tap, top_bus))
-    for n, x in [*enumerate(bypass_x, 3), (28, bulk_x)]:
-        c = capacitor(n, x, top_parts, "4.7uF" if n == 28 else "100nF")
+    for n, x in [*zip((3, 4, 5, 6, 31, 32), bypass_x), (28, bulk_x)]:
+        c = capacitor(n, x, top_parts, "4.7uF" if n == 28 else "100nF", fields=((4, -1), (4, 1)))
         wire((x, top_bus), pin(c, 1))
         wire(pin(c, 2), (x, top_return))
     rail(*[(x, top_return) for x in taps])
     power("GND", (mid_tap, top_return))
 
-    # All supply pins are visible and explicitly wired, including all four VSS.
+    # All supply pins are visible and explicitly wired, including the VREF+ tie to VDDA.
     origin(core_x, core_y)
     for n, net, reach, rot in (
-            (1, '+3V3', 9, 0), (12, 'GND', 5, 270), (13, 'VDDA', 13, 0),
-            (18, 'GND', 3, 0), (19, '+3V3', 9, 180), (31, 'GND', 3, 0),
-            (32, '+3V3', 6, 180), (47, 'GND', 12, 90), (48, '+3V3', 12, 0),
-            (63, 'GND', 10, 180), (64, '+3V3', 13, 0)):
+            (6, '+3V3', 10, 0), (10, 'GND', 5, 270), (11, '+3V3', 12, 0),
+            (19, '+3V3', 13, 90), (20, 'GND', 4, 270), (21, 'VDDA', 10, 90),
+            (27, 'GND', 11, 0), (28, '+3V3', 5, 180), (49, 'GND', 11, 0), (50, '+3V3', 5, 180),
+            (74, 'GND', 12, 90), (75, '+3V3', 7, 0), (99, 'GND', 12, 180), (100, '+3V3', 4, 0)):
         p = x, y = pin(mcu, n)
         dx, dy = mcu.pin_out_dir(n)
         end = (x+dx*reach, y+dy*reach)
         wire(p, end)
-        d.power(net, *point(end), rot=rot)
+        field = {19: (end[0]+4, y+1.3), 21: (end[0]+8, y-1.2)}.get(n)
+        d.power(net, *point(end), rot=rot, value_at=point(field) if field else None)
+        if n == 21:
+            wire(pin(mcu, 22), (end[0], pin(mcu, 22)[1]), end)
 
     # In the right bank R31/FB1 share a column, as do R4/C8 and R5/C9.
     origin(right_bank, top)
@@ -369,16 +378,21 @@ def build(previous=None, *, sheet_uuid):
     dual.shared_clock(d, middle, top)
 
     origin(core_x, core_y)
-    vcap = pin(mcu, 30)
-    c7 = capacitor(7, vcap[0], vcap[1]+9, "4.7uF", fields=((11, -1), (11, 1)))
-    wire(vcap, pin(c7, 1))
-    ground(c7)
+    for n, ref in ((48, 7), (73, 30)):
+        pin_label(mcu, n, f'VCAP_{1 if n == 48 else 2}', reach=9)
+        origin(middle, top)
+        x = 40 if n == 48 else 51
+        cap = capacitor(ref, x, 48, '2.2uF')
+        pin_label(cap, 1, f'VCAP_{1 if n == 48 else 2}', reach=7, size=1.0)
+        ground(cap)
+        origin(core_x, core_y)
 
     # Board names follow the package pin axes; silicon names stay inside U1.
     for n, name in dual.MCU_NETS.items():
         pin_label(mcu, n, name, size=1.05, reach=9 if mcu.pin_out_dir(n)[1] else 12,
                   color=USB_INK if name in ('USB_DN', 'USB_DP', 'FS_DN', 'FS_DP') else SIGNAL_INK)
-    for n in (2, 3, 4, 6, 41, 50, 62):
+    for n in (1, 2, 3, 4, 5, 7, 8, 9, 13, 25, 44, 45, 46, *range(55, 63),
+              65, 66, 67, 70, 71, 77, 81, 82, *range(84, 89), 95, 96, 97, 98):
         d.no_connect(mcu.pin(n))
 
     panel("B2   SPI NOR flash", middle, lower)
@@ -439,7 +453,7 @@ def build(previous=None, *, sheet_uuid):
         tap, end = (rx, y), (x + reach + 3, y)
         rail((x, y), tap, end)
         label(contact, end, left=True, size=1.05)
-        r = resistor(rn, rx, 24, INTERFACE_SERIES_OHMS[f"R{rn}"], 180,
+        r = resistor(rn, rx, 24, "220", 180,
                      fields=((direction*5, -1), (direction*5, 1)))
         wire(tap, pin(r, 2))
         end = (rx + direction*6, 28)
@@ -474,25 +488,28 @@ def build(previous=None, *, sheet_uuid):
 
     def protection(ref, x, y):
         # Four taps on the top edge: the array is a shunt, never a series IC.
-        array = part(ref, S_SRV, x, y, "SRV05-4", FP["SOT236"],
-                     fields=((17, -1), (17, 1)))
-        power("+3V3", pin(array, 5))
-        power("GND", pin(array, 2))
+        array = part(ref, S_TARGET_ESD, x, y, TARGET_ESD_MPN, FP["TARGET_ESD"],
+                     fields=((19, -1), (19, 1)))
+        power("GND", pin(array, 3))
+        power("GND", pin(array, 8))
         return array
 
-    def interface_resistor(n, x, y, rot):
-        return resistor(n, x, y, INTERFACE_SERIES_OHMS[f"R{n}"], rot, fields=((-3, -1), (3, -1)))
+    def pack_element(ref, unit, x, y, reverse=False):
+        # Keep fields clear of the pad numbers on both ends; RN2 also has vertical ESD taps.
+        return part(ref, S_PACK, x, y, '100', FP['PACK'], unit=unit, rot=90 if reverse else 270,
+                    fields=((-6, -1), (6.5 if ref == 'RN2' else 4.5, -1)))
 
-    def protected_lane(rn, signal, net, connector_pin, array_pin, *, resistor_x,
+    def protected_lane(ref, signal, net, connector_pin, array_pin, *, resistor_x,
                        label_x, reverse=False, jog=None):
         # Default to the actual contact row. Only J2's UART pairs step outward
         # to clear its middle ground symbol. The array remains a visible shunt.
         y = connector_pin[1] + (jog[1] if jog else 0)
-        r = interface_resistor(rn, resistor_x, y, 270 if reverse else 90)
-        pin_label(r, 1, signal)
+        unit = PACK_SIGNALS[ref].index(signal) + 1
+        r = pack_element(ref, unit, resistor_x, y, reverse)
+        pin_label(r, unit, signal)
         tap = (array_pin[0], y)
         end = (jog[0], y) if jog else connector_pin
-        rail(pin(r, 2), tap, end)
+        rail(pin(r, 9-unit), tap, end)
         wire(tap, array_pin)
         if jog:
             wire(end, (end[0], connector_pin[1]), connector_pin)
@@ -504,13 +521,13 @@ def build(previous=None, *, sheet_uuid):
                   in_pos_files=False, fields=((0, -14), (0, -12)))
     uart_esd = protection("D3", 29, 46)
     swd_esd = protection("D2", 82, 46)
-    d.no_connect(swd_esd.pin(6))
+    d.no_connect(swd_esd.pin(1))
     target_rails = {}
     lanes = {
-        # Resistor, array pad, optional (elbow x, offset from contact row).
-        "TX2": (13, 4, (48, -2)), "RX2": (14, 6, (45, -2)),
-        "TX1": (15, 1, (45, 2)), "RX1": (16, 3, (48, 2)),
-        "T_SWCLK": (10, 3, None), "T_SWDIO": (11, 4, None), "T_nRESET": (12, 1, None),
+        # ESD pad, optional (elbow x, offset from contact row).
+        "TX2": (5, (48, -2)), "RX2": (4, (45, -2)),
+        "TX1": (2, (45, 2)), "RX1": (1, (48, 2)),
+        "T_SWCLK": (4, None), "T_SWDIO": (5, None), "T_nRESET": (2, None),
     }
     for n, net, face, _ in J2_PINS:
         p = pin(target, n)
@@ -528,11 +545,15 @@ def build(previous=None, *, sheet_uuid):
             target_rails[net] = point(end)
         else:
             signal = net.removesuffix("_J")
-            rn, ep, jog = lanes[signal]
+            ep, jog = lanes[signal]
             front = face == "F"
-            protected_lane(rn, signal, net, p, pin(uart_esd if front else swd_esd, ep),
+            protected_lane('RN2' if front else 'RN1', signal, net, p, pin(uart_esd if front else swd_esd, ep),
                            resistor_x=15 if front else 95, label_x=39 if front else 62,
                            reverse=not front, jog=jog)
+
+    spare = pack_element('RN1', 4, 95, 14, reverse=True)
+    for p in (4, 5):
+        d.no_connect(spare.pin(p))
 
     # Both rows use the same physical projection, not a mirrored rear view.
     note("J2 pinout: top to bottom as viewed from the front, USB on the left.", 2, 58)
@@ -550,9 +571,9 @@ def build(previous=None, *, sheet_uuid):
         header = part(ref, S_C1X4, header_x, header_y, f"GPIO_{first}_{first+3}", FP["H1X4"],
                       dnp=True, fields=((7, -1), (7, 1)))
         array = protection(f"D{4+first//4}", array_x, header_y+11)
-        for i, ep in enumerate((6, 4, 1, 3) if first == 0 else (1, 3, 4, 6)):
+        for i, ep in enumerate((5, 4, 2, 1) if first == 0 else (1, 2, 4, 5)):
             signal = f"TGPIO{first+i}"
-            protected_lane(17+first+i, signal, signal+"_J", pin(header, i+1), pin(array, ep),
+            protected_lane('RN3' if first == 0 else 'RN4', signal, signal+"_J", pin(header, i+1), pin(array, ep),
                            resistor_x=lane_x, label_x=name_x)
 
     # Append these two symbols without renumbering the other power references.

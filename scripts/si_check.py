@@ -118,7 +118,7 @@ def report(board_path):
         if edges - used:
             lines.append(f'FAIL USB_{pol}: copper outside the two J1 → {r}.{USB_LINK_COMMON} paths')
             ok = False
-    for mode, endpoint, pins in [('FS','U1',('35','36')), ('HS','U6',('8','7'))]:
+    for mode, endpoint, pins in [('FS','U1',('53','54')), ('HS','U6',('8','7'))]:
         selected = USB_LINK_OUT[mode]
         for face in 'AB':
             lengths = []

@@ -6,7 +6,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import netlist
-from product_config import CLOCK_NETS, INTERFACE_SERIES_MPN, INTERFACE_SERIES_OHMS, J2_PINS, J6_PINS, FP, STATUS_MPN, VBUS_ESD_MPN, pcb_net_name, product_footprint_id
+from product_config import CLOCK_NETS, GPIO_BANKS, LDO_MPN, LDO_CAP_MPN, PACK_MPN, PACK_SIGNALS, SERVICE_R_MPN, J2_PINS, J6_PINS, FP, STATUS_MPN, TARGET_ESD_MPN, USB_ESD_MPN, VBUS_ESD_MPN, pcb_net_name, product_footprint_id
 
 HW = os.environ.get('AILINK_HW', os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hardware"))
 SCH = os.path.join(HW, "ailink.kicad_sch")
@@ -45,41 +45,38 @@ def main():
 
     # ---- product.md §5.1: MCU pin table ----
     pinmap = {
-        "24": "TGPIO4", "25": "TGPIO5", "51": "CON_TX", "52": "CON_RX",
-        "20": "T_SWCLK", "23": "T_SWDIO", "22": "T_nRESET",
-        "44": "TGPIO7", "42": "TX2", "43": "RX2",
-        "35": "FS_DN", "36": "FS_DP",
-        "46": "MCU_SWDIO", "49": "MCU_SWCLK",
-        "58": "TGPIO0", "59": "TGPIO1", "28": "ULPI_D4",
-        "61": "TGPIO2", "45": "TGPIO6", "14": "TGPIO3",
-        "54": "FLASH_CS", "55": "SPI3_SCK", "56": "SPI3_MISO",
-        "53": "SPI3_MOSI",
-        "9": "SPI2_MOSI",
-        "37": "TX1", "38": "RX1",
-        "5": "REF24",
-        "60": "BOOT0", "7": "NRST",
-        "40": "LED_TX2", "39": "LED_RX2", "15": "LED_TX1",
-        "16": "LED_RX1",
+        '33': 'TGPIO4', '34': 'TGPIO5', '78': 'CON_TX', '79': 'CON_RX',
+        '29': 'T_SWCLK', '32': 'T_SWDIO', '31': 'T_nRESET',
+        '43': 'TGPIO7', '68': 'TX2', '69': 'RX2', '53': 'FS_DN', '54': 'FS_DP',
+        '72': 'MCU_SWDIO', '76': 'MCU_SWCLK', '92': 'TGPIO0', '93': 'TGPIO1',
+        '24': 'TGPIO2', '42': 'TGPIO6', '23': 'TGPIO3', '83': 'FLASH_CS',
+        '89': 'SPI3_SCK', '90': 'SPI3_MISO', '80': 'SPI3_MOSI', '16': 'SPI2_MOSI',
+        '63': 'TX1', '64': 'RX1', '12': 'REF24', '94': 'BOOT0', '14': 'NRST',
+        '41': 'LED_TX2', '40': 'LED_RX2', '39': 'LED_TX1', '38': 'LED_RX1',
     }
     for pad, net in pinmap.items():
         expect(nets, pad2net, net, f"U1-{pad}")
 
     # ---- power pins ----
-    expect(nets, pad2net, "+3V3", "U1-1", "U1-19", "U1-32", "U1-48", "U1-64")
-    expect(nets, pad2net, "GND", "U1-18", "U1-31", "U1-47", "U1-63", "U1-12")
-    expect(nets, pad2net, "VDDA", "U1-13", "FB1-2", "C8-1", "C9-1")
-    if nets.get(pad2net.get(("U1", "30"))) != {("U1", "30"), ("C7", "1")}:
-        FAIL.append("U1-30 (VCAP_1) must connect only to C7-1")
-    expect(nets, pad2net, "+3V3", "FB1-1", "C3-1", "C4-1", "C5-1", "C6-1", "C28-1")
-    expect(nets, pad2net, "GND", "C7-2", "C28-2")
-    for ref in ('C7', 'C28'):
-        if components.get(ref, {}).get('value') != '4.7uF':
-            FAIL.append(f'{ref}: STM32F446 LQFP64 single VCAP and VDD bulk each require 4.7uF')
+    if components['U1']['value'] != 'STM32F446VCT6' or components['U1']['footprint'] != product_footprint_id(FP['MCU']):
+        FAIL.append('Expected STM32F446VCT6 LQFP100')
+    expect(nets, pad2net, '+3V3', *(f'U1-{n}' for n in (6, 11, 19, 28, 50, 75, 100)), 'FB1-1')
+    expect(nets, pad2net, 'GND', *(f'U1-{n}' for n in (10, 20, 27, 49, 74, 99)))
+    expect(nets, pad2net, 'VDDA', 'U1-21', 'U1-22', 'FB1-2', 'C8-1', 'C9-1')
+    for pin, ref in [('48', 'C7'), ('73', 'C30')]:
+        if nets.get(pad2net.get(('U1', pin))) != {('U1', pin), (ref, '1')} or components[ref]['value'] != '2.2uF':
+            FAIL.append(f'U1-{pin} must have a dedicated 2.2uF {ref}')
+        expect(nets, pad2net, 'GND', f'{ref}-2')
+    for ref in ('C3', 'C4', 'C5', 'C6', 'C31', 'C32', 'C28'):
+        expect(nets, pad2net, '+3V3', f'{ref}-1')
+        expect(nets, pad2net, 'GND', f'{ref}-2')
+        if components[ref]['value'] != ('4.7uF' if ref == 'C28' else '100nF'):
+            FAIL.append(f'{ref}: wrong VDD decoupling value')
 
     # ---- USB path ----
     for name, pads in [('USB_DN', ('JP1-2', 'J1-A7', 'J1-B7', 'D1-1', 'D1-6')),
                        ('USB_DP', ('JP2-2', 'J1-A6', 'J1-B6', 'D1-3', 'D1-4')),
-                       ('VBUS', ('J1-A4', 'J1-A9', 'J1-B4', 'J1-B9', 'U3-1', 'U3-3',
+                       ('VBUS', ('J1-A4', 'J1-A9', 'J1-B4', 'J1-B9', 'U3-6', 'U3-4',
                                  'C1-1', 'D1-5', 'D7-1', 'R44-1',
                                  *(f'J2-{pin}' for pin, net, *_ in J2_PINS if net == 'VBUS')))]:
         if nets.get(pcb_net_name(name)) != {tuple(p.split('-')) for p in pads}:
@@ -98,19 +95,27 @@ def main():
     expect(nets, pad2net, "GND",
            "J1-A1", "J1-A12", "J1-B1", "J1-B12",
            "R1-2", "R2-2", "R3-2", "C13-2", "D1-2")
-    expect(nets, pad2net, "+3V3", "U3-5", "C2-1")
-    expect(nets, pad2net, "GND", "U3-2", "C1-2", "C2-2")
+    expect(nets, pad2net, "+3V3", "U3-1", "C2-1")
+    expect(nets, pad2net, "GND", "U3-3", "U3-0", "C1-2", "C2-2")
+    for ref, mpn, value, role in [('U3', LDO_MPN, LDO_MPN, 'LDO'),
+                                  *((r, LDO_CAP_MPN, '4.7uF', 'C') for r in ('C1', 'C2')),
+                                  *((r, PACK_MPN, '100', 'PACK') for r in PACK_SIGNALS),
+                                  *((r, SERVICE_R_MPN, '220', 'R') for r in ('R25', 'R26'))]:
+        p = components.get(ref, {})
+        if (p.get('properties', {}).get('MPN') != mpn or p.get('footprint') != product_footprint_id(FP[role])
+                or p.get('value') != value or p.get('dnp')):
+            FAIL.append(f'{ref}: expected fitted {value} ({mpn}, {FP[role]})')
 
     # ---- two exclusive physical USB branches, clock and PHY supplies ----
-    for name, pads in {'FS_DN': ('JP1-1','U1-35'), 'FS_DP': ('JP2-1','U1-36'),
+    for name, pads in {'FS_DN': ('JP1-1','U1-53'), 'FS_DP': ('JP2-1','U1-54'),
                        'HS_DN': ('JP1-3','U6-8'), 'HS_DP': ('JP2-3','U6-7'),
-                       'REF24': ('Y1-3','U1-5','U6-28')}.items():
+                       'REF24': ('Y1-3','U1-12','U6-28')}.items():
         expected = {tuple(p.split('-')) for p in pads}
         if nets.get(pcb_net_name(name)) != expected:
             FAIL.append(f'{name}: expected exactly {pads}')
-    for i, u1 in enumerate((17,26,27,29,28,33,34,57)):
+    for i, u1 in enumerate((26,35,36,47,37,51,52,91)):
         expect(nets,pad2net,f'ULPI_D{i}',f'U1-{u1}',f'U6-{24-i}')
-    for name, u1, u6 in [('STP',8,13),('DIR',10,12),('NXT',11,11),('CLK',21,14)]:
+    for name, u1, u6 in [('STP',15,13),('DIR',17,12),('NXT',18,11),('CLK',30,14)]:
         expect(nets,pad2net,'ULPI_'+name,f'U1-{u1}',f'U6-{u6}')
     expect(nets,pad2net,'+3V3','Y1-1','Y1-4','C19-1','R45-1',*(f'U6-{n}' for n in (6,16,25,30)),*(f'C{i}-1' for i in range(20,24)))
     expect(nets,pad2net,'GND','Y1-2','U6-1','U6-2','U6-9','U6-33','R43-2',*(f'C{i}-2' for i in range(19,28)))
@@ -121,19 +126,19 @@ def main():
             FAIL.append(f'U6.{u6} must connect only to {ref}.{pin}')
 
     # ---- boot / reset ----
-    if nets.get(pcb_net_name('BOOT0')) != {('U1', '60'), ('R4', '1')}:
+    if nets.get(pcb_net_name('BOOT0')) != {('U1', '94'), ('R4', '1')}:
         FAIL.append('BOOT0 must connect only to its pull-down, not a service contact')
-    expect(nets, pad2net, "ULPI_D4", "U1-28", "R5-1")
-    if nets.get(pcb_net_name('NRST')) != {('U1', '7'), ('C12', '1'), ('R31', '2')}:
+    expect(nets, pad2net, "ULPI_D4", "U1-37", "R5-1")
+    if nets.get(pcb_net_name('NRST')) != {('U1', '14'), ('C12', '1'), ('R31', '2')}:
         FAIL.append('NRST must connect only to the MCU and its reset RC')
     expect(nets, pad2net, "GND", "R4-2", "R5-2", "C12-2")
     expect(nets, pad2net, "+3V3", "R31-1")
 
     # ---- SPI NOR ----
-    expect(nets, pad2net, "FLASH_CS", "U1-54", "U2-1", "R7-2")
-    expect(nets, pad2net, "SPI3_MISO", "U1-56", "U2-2")
-    expect(nets, pad2net, "SPI3_MOSI", "U1-53", "U2-5")
-    expect(nets, pad2net, "SPI3_SCK", "U1-55", "U2-6")
+    expect(nets, pad2net, "FLASH_CS", "U1-83", "U2-1", "R7-2")
+    expect(nets, pad2net, "SPI3_MISO", "U1-90", "U2-2")
+    expect(nets, pad2net, "SPI3_MOSI", "U1-80", "U2-5")
+    expect(nets, pad2net, "SPI3_SCK", "U1-89", "U2-6")
     expect(nets, pad2net, "FLASH_WP", "U2-3", "R8-2")
     expect(nets, pad2net, "FLASH_HOLD", "U2-7", "R9-2")
     expect(nets, pad2net, "+3V3", "U2-8", "R7-1", "R8-1", "R9-1", "C14-1")
@@ -143,7 +148,7 @@ def main():
     expect(nets, pad2net, "+3V3", "D8-4", "C29-1", "R30-1")
     expect(nets, pad2net, "GND", "D8-2", "C29-2")
     expect_nc(pad2net, "D8-1")
-    if nets.get(pcb_net_name('SPI2_MOSI')) != {('U1', '9'), ('D8', '3')}:
+    if nets.get(pcb_net_name('SPI2_MOSI')) != {('U1', '16'), ('D8', '3')}:
         FAIL.append('SPI2_MOSI must connect only PC1 and D8.DIN')
     led = components.get('D8', {})
     if (led.get('properties', {}).get('MPN') != STATUS_MPN or led.get('dnp') or
@@ -177,34 +182,34 @@ def main():
     for pin, net, _face, _label in J2_PINS:
         expect(nets, pad2net, net, f"J2-{pin}")
 
-    # Check the fitted value and BOM part on each target and service interface.
-    for ref, ohms in INTERFACE_SERIES_OHMS.items():
-        part = components.get(ref, {})
-        mpn = INTERFACE_SERIES_MPN[ohms]
-        if part.get('value') != ohms or part.get('properties', {}).get('MPN') != mpn or part.get('dnp'):
-            FAIL.append(f'{ref}: expected populated {ohms} ohm series resistor ({mpn})')
+    if any(f'R{i}' in components for i in range(10, 25)):
+        FAIL.append('Discrete target resistors remain alongside RN1–RN4')
 
     # ---- target interfaces: MCU -> series resistor -> ESD+connector ----
-    # SRV05-4 I/O pins are interchangeable within each array; rails are not.
-    arrays = {
-        'D2': (10, ('T_SWCLK', 'T_SWDIO', 'T_nRESET')),
-        'D3': (13, ('TX2', 'RX2', 'TX1', 'RX1')),
-        'D4': (17, tuple(f'TGPIO{i}' for i in range(4))),
-        'D5': (21, tuple(f'TGPIO{i}' for i in range(4, 8))),
-    }
-    for array, (first_r, signals) in arrays.items():
+    # The target arrays have four I/Os, two grounds and four internally NC pads.
+    for ref in ('D1', 'D2', 'D3', 'D4', 'D5'):
+        mpn, role = (USB_ESD_MPN, 'USB_ESD') if ref == 'D1' else (TARGET_ESD_MPN, 'TARGET_ESD')
+        part = components.get(ref, {})
+        if (part.get('properties', {}).get('MPN') != mpn or part.get('dnp')
+                or part.get('footprint') != product_footprint_id(FP[role])):
+            FAIL.append(f'{ref}: expected fitted {mpn} in {FP[role]}')
+    arrays = {'D2': 'RN1', 'D3': 'RN2', 'D4': 'RN3', 'D5': 'RN4'}
+    expect_nc(pad2net, 'RN1-4', 'RN1-5')
+    for array, pack in arrays.items():
         expected_io = []
-        for i, signal in enumerate(signals):
-            r, net = f'R{first_r+i}', signal + '_J'
-            expect(nets, pad2net, signal, f'{r}-1')
-            expect(nets, pad2net, net, f'{r}-2')
-            if array in ('D4', 'D5'):
-                expect(nets, pad2net, net, f'{"J4" if array == "D4" else "J3"}-{i+1}')
+        for i, signal in enumerate(PACK_SIGNALS[pack]):
+            net = signal + '_J'
+            expect(nets, pad2net, signal, f'{pack}-{i+1}')
+            expect(nets, pad2net, net, f'{pack}-{8-i}')
             expected_io.append(pcb_net_name(net))
-        io = [pad2net.get((array, p)) for p in ('1', '3', '4', '6')]
+        io = [pad2net.get((array, p)) for p in ('1', '2', '4', '5')]
         routed = sorted(n for n in io if n is not None and not n.startswith('unconnected-'))
         if routed != sorted(expected_io):
             FAIL.append(f'{array}: expected one I/O per protected net {expected_io}, got {io}')
+    # Header pinout is independent of the physical order of the resistor elements.
+    for header, first in GPIO_BANKS:
+        for i in range(4):
+            expect(nets, pad2net, f'TGPIO{first+i}_J', f'{header}-{i+1}')
     if 'J5' in components:
         FAIL.append('Obsolete standalone console connector J5 remains')
     for signal, ref in [('CON_TX', 'R25'), ('CON_RX', 'R26')]:
@@ -212,16 +217,21 @@ def main():
         expect(nets, pad2net, signal, f'{ref}-1')
         if nets.get(pcb_net_name(signal+'_J')) != {(ref, '2'), ('J6', pin)}:
             FAIL.append(f'J6-{pin}: expected debug contact through {ref} only')
-    expect(nets, pad2net, "GND", "D2-2", "D3-2", "D4-2", "D5-2")
-    expect(nets, pad2net, "+3V3", "D2-5", "D3-5", "D4-5", "D5-5")
+    for array in arrays:
+        expect(nets, pad2net, 'GND', f'{array}-3', f'{array}-8')
+        expect_nc(pad2net, *(f'{array}-{p}' for p in (6, 7, 9, 10)))
+    expect_nc(pad2net, 'D2-1')
+    for pin, net in ((2, 'T_nRESET_J'), (4, 'T_SWCLK_J'), (5, 'T_SWDIO_J')):
+        expect(nets, pad2net, net, f'D2-{pin}')
 
     for net, pin in J6_PINS.items():
         expect(nets, pad2net, net, f'J6-{pin}')
 
     # ---- NC pins (ER-10) ----
     expect_nc(pad2net,
-              "U1-2", "U1-3", "U1-4", "U1-6", "U6-3", "U6-5", "U6-10", "U6-27",
-              "J1-A8", "J1-B8", "U3-4", "U1-41", "U1-50", "U1-62")
+              *(f'U1-{n}' for n in (1, 2, 3, 4, 5, 7, 8, 9, 13, 25, 44, 45, 46, *range(55, 63),
+                                    65, 66, 67, 70, 71, 77, 81, 82, *range(84, 89), 95, 96, 97, 98)),
+              'U6-3', 'U6-5', 'U6-10', 'U6-27', 'J1-A8', 'J1-B8', 'U3-2', 'U3-5')
 
     # ---- no unexpected net merges: all these must be distinct ----
     names = ["+3V3", "GND", "VBUS", "VDDA", "USB_DP", "USB_DN",

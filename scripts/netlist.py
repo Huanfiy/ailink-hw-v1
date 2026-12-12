@@ -44,11 +44,11 @@ def components(tree):
         properties = {_value(p, 'name'): _value(p, 'value')
                       for p in sexp.find_all(comp, "property")}
         sheet = sexp.find(comp, 'sheetpath') or []
-        # F8 appends the first symbol UUID to the exported sheet-instance path.
-        # A top-level sheet exports '/' even in a multi-root project.
+        # A multi-unit part exports all its symbol UUIDs. Their order can change
+        # even on a field-only edit; an existing footprint can link to any unit.
         sheet_path = _value(sheet, 'tstamps').rstrip('/')
-        symbol_uuid = _value(comp, 'tstamps')
-        if not symbol_uuid:
+        uuids = (sexp.find(comp, 'tstamps') or [])[1:]
+        if not uuids:
             raise ValueError(f"Missing symbol UUID for {_value(comp, 'ref')}")
         units = [(_value(u, 'name'),
                   [_value(pin, 'num') for pin in sexp.find_all(sexp.find(u, 'pins'), 'pin')])
@@ -66,7 +66,8 @@ def components(tree):
             "duplicate_jumpers": _value(comp, 'duplicate_pin_numbers_are_jumpers') == '1',
             "jumper_groups": [[p[1] for p in sexp.find_all(group, 'pin')]
                               for group in sexp.find_all(sexp.find(comp, 'jumper_pin_groups') or [], 'group')],
-            "path": f'{sheet_path}/{symbol_uuid}',
+            "path": f'{sheet_path}/{uuids[0]}',
+            "paths": {f'{sheet_path}/{uid}' for uid in uuids},
         }
     return comps
 

@@ -5,7 +5,7 @@ import xml.etree.ElementTree as ET
 
 import pcbnew
 import pcb_common as pc
-from product_config import X0, Y0, X1, Y1, CORNER_R, HEADER_Y, J2_PINS, REVISION, j2_row
+from product_config import X0, Y0, X1, Y1, CORNER_R, MCU_CENTER, HEADER_Y, J2_PINS, REVISION, j2_row
 
 NS = 'http://www.w3.org/2000/svg'
 ET.register_namespace('', NS)
@@ -38,12 +38,14 @@ def main():
         '长边各四个可选焊接 GPIO 孔，无 BOOT 或 RST 按键。元件中心和焊盘来自 PCB，器件本体为示意。')
     element(root, 'style').text = 'text{font-family:"Noto Sans CJK SC","DejaVu Sans",sans-serif}'
     element(root, 'rect', width=1600, height=780, fill='#f5f7fa')
-    label(root, 60, 45, 'ailink · 产品版布局', 29, '#172838', font_weight=700)
+    label(root, 60, 45, 'ailink · VCT6 试布局', 29, '#172838', font_weight=700)
     label(root, 1530, 44, f'{REVISION} / {size} / 无用户按键', 17, anchor='end')
     copper = '#cfb574'
-    bodies = {'U1': (10,10), 'U2': (6,5), 'U3': (1.7,2.9),
+    bodies = {'U1': (14,14), 'U2': (6,5), 'U3': (2,2),
+              **dict.fromkeys(('RN1','RN2','RN3','RN4'), (1.0,2.0)),
+              'D1': (1.2,1.6), **dict.fromkeys(('D2','D3','D4','D5'), (1.0,2.5)),
               'D7': (1.0,.6), 'D8': (2.2,2.0), 'Y1': (3.2,2.5), 'U6': (5,5)}
-    names = {'U1': 'STM32F446', 'U2': 'FLASH', 'U3': 'LDO',
+    names = {'U1': 'STM32F446VCT6', 'U2': 'FLASH', 'U3': 'LDO',
              'D1': 'D1', 'D2': 'D2', 'D3': 'D3', 'D4': 'D4', 'D5': 'D5',
              'D7': 'TVS', 'Y1': '24 MHz', 'U6': 'USB3300'}
     for side, ox in [('F',60), ('B',830)]:
@@ -66,7 +68,7 @@ def main():
                 id=side+'-board',data_width_mm=length,data_height_mm=width)
         if not front:
             rect(103.6,111,8.6,9.0,'none',stroke='#6c8188',stroke_dasharray='5 5')
-            rect(118.5,111,10,10,'none',stroke='#577078',stroke_dasharray='5 5')
+            rect(*MCU_CENTER,*bodies['U1'],'none',stroke='#577078',stroke_dasharray='5 5')
         # Header plastic and outward mating pins are illustrative; PCB pads are exact.
         rect(X1+1.27,(HEADER_Y[0]+HEADER_Y[-1])/2,2.54,15.24,'#182029',rx=2)
         for y in HEADER_Y:

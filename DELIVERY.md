@@ -1,4 +1,4 @@
-# ailink v0.5 产品板工程
+# ailink v0.5 · STM32F446VCT6 试板工程
 
 打开 **`hardware/ailink.kicad_pro`**。在原理图层次结构中选 `系统架构` 看框图，选 `ailink` 看完整电路。BOM 和贴片坐标仅按默认 USB3300 装配导出；片内 PHY 的手工选焊见[产品基线](product.md#usb-装配与时钟)。
 
@@ -8,15 +8,15 @@
 | 首样投板与采购 | [投板清单、合并 BOM 与成本估算](docs/notes/manufacturing-bom-cost.md) |
 | 电气设计 | [第 1 页：系统架构](hardware/ailink-architecture.kicad_sch) · [第 2 页：完整电气原理图](hardware/ailink.kicad_sch) |
 | 布局 | [主 PCB](hardware/ailink.kicad_pcb) · [布局示意](docs/design/layout-options.svg) |
-| 固件接口 | [引脚交接表](../ai-link/docs/design/usb-hs-pinout.md)；本次不改 app/boot |
+| 固件接口 | [VCT6 端口与启动边界](product.md#接口与引脚)；尚未移植 app/boot |
 
-**当前阶段：EVT 首样投板就绪（数字检查全通过，[制造包](outputs/ailink-fab.zip)已就绪；量产放行待工艺确认与样机实测）。**
+**当前阶段：38 × 20 mm VCT6 试板已布通并通过数字检查，供评审；未做实物验证，未生成制造包。**
 
-2026-12-06 对现行主板（PCB SHA-256 前缀 `afd1009ef0b7b360`，原理图 SHA-256 前缀 `76f454c645132cf0`）重填铜后，[DRC](outputs/reports/drc-report.json) 为 0 错误、0 警告、0 未连接、0 原理图/PCB 一致性问题；[ERC](outputs/reports/erc-report.txt) 为 0 错误、0 警告。
+本次评审导出（PCB SHA-256 前缀 `dc429ebee3edd032`，电气原理图 `7606076c89a1e222`）：[ERC](outputs/reports/erc-report.txt) 零违规；[重填铜 DRC](outputs/reports/drc-report.json) 零违规、零未连接、零原理图一致性差异。[网表](outputs/reports/netlist-check.txt)和[装配检查](outputs/reports/assembly-check.txt)通过。
 
 J3/J4 的八个孔环与 J6.1/.3/.5 已按[局部铣边规则](hardware/ailink.kicad_dru)通过；投板前仍须按[制造条件](docs/design/fab-notes.md#板规格)与板厂书面确认铣边/钻孔公差、邮票孔拼板（禁 V 割）、实际叠层 90 Ω 阻抗及 U6 盘中孔盖铜工艺。
 
-布线网表（102 网络）、USB 正反插两种装配的路径与长度差（均 ≤1.625 mm，上限 2 mm）及默认装配 BOM/坐标/锡膏（79 位号 / 30 种 MPN；78 颗双面 SMT：正面 18 颗、背面 60 颗，共 327 焊盘；J2 二次夹板焊接）均已通过。[产品检查](outputs/reports/product-check.txt) 为 94/94，未发现未放行的盘中孔。源文件 SHA-256 与同次报告见[校验清单](outputs/reports/verification.json)（`digital_checks_passed: true`，`production_qualified: false`）。
+[USB 几何检查](outputs/reports/si-report.txt) 的 FS/HS 正反插路径均经过 D1 两端焊盘，长度差均在 2 mm 内；[产品检查](outputs/reports/product-check.txt) 通过。完整源文件 SHA-256 见[校验清单](outputs/reports/verification.json)。投板前还需复核 [GPIO 选装针座与 J2 焊尾、夹具的间隙](docs/design/fab-notes.md#装配)、ULPI 总线时序、供电与去耦回路，确认 256 KiB 的 boot/app 分区和升级边界。
 
 盘中孔放行清单及首件验收要求见[制造条件](docs/design/fab-notes.md#装配)；投板下单核对、合并采购 BOM 与分档成本估算见[首样投板资料与成本估算](docs/notes/manufacturing-bom-cost.md)。J2 旧线束不可直接复用；回板后须按[产品基线](product.md#验证要求)完成首样实测，实测闭环后方可评估量产放行。
 

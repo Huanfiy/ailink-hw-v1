@@ -55,12 +55,12 @@ def _effects(size=1.27, hide=False, justify=None, bold=False, *, face=None, colo
 class Instance:
     """A placed symbol instance."""
 
-    def __init__(self, doc, ref, embed_name, x, y, rot, mirror):
+    def __init__(self, doc, ref, embed_name, x, y, rot, mirror, unit):
         self.doc = doc
         self.ref = ref
         self.embed_name = embed_name
         self.x, self.y, self.rot, self.mirror = x, y, rot, mirror
-        self.pins = {p["number"]: p for p in symlib.get_pins(doc.lib[embed_name])}
+        self.pins = {p["number"]: p for p in symlib.get_pins(doc.lib[embed_name], unit=unit)}
 
     def pin(self, number):
         p = self.pins[str(number)]
@@ -106,13 +106,13 @@ class SchDoc:
     # ---------- placement ----------
     def place(self, ref, embed_name, x, y, rot=0, mirror=None, value=None,
               footprint="", dnp=False, in_bom=True, ref_hide=False,
-              value_hide=False, value_at=None, props=None, ref_at=None, in_pos_files=True):
-        inst = Instance(self, ref, embed_name, x, y, rot, mirror)
+              value_hide=False, value_at=None, props=None, ref_at=None, in_pos_files=True, unit=1):
+        inst = Instance(self, ref, embed_name, x, y, rot, mirror, unit)
         at = [Sym("at"), x, y, rot]
         node = [Sym("symbol"),
                 [Sym("lib_id"), embed_name],
                 at,
-                [Sym("unit"), 1],
+                [Sym("unit"), unit],
                 [Sym("exclude_from_sim"), Sym("no")],
                 [Sym("in_bom"), Sym("yes") if in_bom else Sym("no")],
                 [Sym("on_board"), Sym("yes")],
@@ -156,11 +156,11 @@ class SchDoc:
                      [Sym("project"), self.project_name,
                       [Sym("path"), "/" + self.uuid,
                        [Sym("reference"), ref],
-                       [Sym("unit"), 1]]]])
+                       [Sym("unit"), unit]]]])
         self.items.append(node)
         return inst
 
-    def power(self, net, x, y, rot=0):
+    def power(self, net, x, y, rot=0, *, value_at=None):
         """Place a power symbol (net: GND, +3V3, VBUS...)."""
         self._pwr_count += 1
         ref = f"#PWR{self._pwr_count:03d}"
@@ -171,7 +171,7 @@ class SchDoc:
         if rot == 180:
             offset = -offset
         return self.place(ref, embed, x, y, rot=rot, ref_hide=True, value=net,
-                          value_hide=is_ground, value_at=(x, round(y + offset, 4)))
+                          value_hide=is_ground, value_at=value_at or (x, round(y + offset, 4)))
 
     def pwr_flag(self, x, y, rot=0):
         self._flg_count += 1
@@ -233,7 +233,8 @@ class SchDoc:
         self.uuid = find(previous, "uuid")[1]
 
         def reference(symbol):
-            return next(p[2] for p in find_all(symbol, "property") if p[1] == "Reference")
+            return (next(p[2] for p in find_all(symbol, "property") if p[1] == "Reference"),
+                    str(find(symbol, 'unit')[1]))
 
         parts = {reference(s): s for s in find_all(previous, "symbol")}
         old_libs = {s[1]: s for s in find_all(find(previous, 'lib_symbols'), 'symbol')}

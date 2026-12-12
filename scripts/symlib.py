@@ -106,10 +106,12 @@ def blue_body_symbol(name):
     return symbol
 
 
-def get_pins(sym_expr):
-    """All pins across units: list of dicts."""
+def get_pins(sym_expr, unit=None):
+    """All pins, or only common pins and pins of the placed unit."""
     pins = []
     for sub in find_all(sym_expr, "symbol"):
+        if unit is not None and int(sub[1].rsplit('_', 2)[1]) not in (0, unit):
+            continue
         for pin in find_all(sub, "pin"):
             at = find(pin, "at")
             length = find(pin, "length")

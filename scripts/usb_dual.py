@@ -4,16 +4,17 @@ from product_config import FP, PHY_LINKS, USB_LINKS, USB_LINK_COMMON, USB_LINK_F
 from sexp import Sym, find, find_all, parse
 
 # Board signals on U1. BOOT1 remains on the D4 node.
-MCU_NETS = {7: 'NRST', 9: 'SPI2_MOSI', 14: 'TGPIO3', 15: 'LED_TX1', 20: 'T_SWCLK',
-            22: 'T_nRESET', 24: 'TGPIO4', 25: 'TGPIO5', 37: 'TX1', 38: 'RX1',
-            39: 'LED_RX2', 42: 'TX2', 43: 'RX2', 44: 'TGPIO7',
-            46: 'MCU_SWDIO', 49: 'MCU_SWCLK', 60: 'BOOT0', 61: 'TGPIO2', 45: 'TGPIO6',
-            5: 'REF24', 8: 'ULPI_STP', 10: 'ULPI_DIR', 11: 'ULPI_NXT', 16: 'LED_RX1',
-            17: 'ULPI_D0', 21: 'ULPI_CLK', 23: 'T_SWDIO', 26: 'ULPI_D1', 27: 'ULPI_D2',
-            28: 'ULPI_D4', 29: 'ULPI_D3', 33: 'ULPI_D5', 34: 'ULPI_D6', 35: 'FS_DN',
-            36: 'FS_DP', 40: 'LED_TX2', 51: 'CON_TX', 52: 'CON_RX',
-            53: 'SPI3_MOSI', 54: 'FLASH_CS', 55: 'SPI3_SCK', 56: 'SPI3_MISO', 57: 'ULPI_D7',
-            58: 'TGPIO0', 59: 'TGPIO1'}
+MCU_NETS = {
+    12: 'REF24', 14: 'NRST', 15: 'ULPI_STP', 16: 'SPI2_MOSI', 17: 'ULPI_DIR', 18: 'ULPI_NXT',
+    23: 'TGPIO3', 24: 'TGPIO2', 26: 'ULPI_D0', 29: 'T_SWCLK', 30: 'ULPI_CLK',
+    31: 'T_nRESET', 32: 'T_SWDIO', 33: 'TGPIO4', 34: 'TGPIO5', 35: 'ULPI_D1',
+    36: 'ULPI_D2', 37: 'ULPI_D4', 38: 'LED_RX1', 39: 'LED_TX1', 40: 'LED_RX2',
+    41: 'LED_TX2', 42: 'TGPIO6', 43: 'TGPIO7', 47: 'ULPI_D3', 51: 'ULPI_D5',
+    52: 'ULPI_D6', 53: 'FS_DN', 54: 'FS_DP', 63: 'TX1', 64: 'RX1', 68: 'TX2', 69: 'RX2',
+    72: 'MCU_SWDIO', 76: 'MCU_SWCLK', 78: 'CON_TX', 79: 'CON_RX', 80: 'SPI3_MOSI',
+    83: 'FLASH_CS', 89: 'SPI3_SCK', 90: 'SPI3_MISO', 91: 'ULPI_D7', 92: 'TGPIO0',
+    93: 'TGPIO1', 94: 'BOOT0',
+}
 PHY_ID = 'ailink:USB3300_Peripheral'
 RES = product_footprint_id(FP['R'])
 C0402 = product_footprint_id('Capacitor_SMD:C_0402_1005Metric')

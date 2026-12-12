@@ -8,10 +8,9 @@ REVISION = "v0.5"
 COPPER_CLEARANCE_MM = 0.10  # Same-layer, different-net copper; not the USB pair gap.
 X0, Y0, X1, Y1 = 100.0, 101.0, 138.0, 121.0
 CORNER_R = 2.0
-MCU_CENTER = (118.5, 111.0)
+MCU_CENTER = (118.0, 111.0)
 # (header, first logical GPIO); pin numbers ascend within each bank.
 GPIO_BANKS = (("J4", 0), ("J3", 4))
-GPIO_SERIES_REFS = frozenset(f'R{n}' for n in range(17, 25))
 HEADER_Y = tuple(104.65 + 2.54 * i for i in range(6))
 
 # J2 2x6 straddle header, product.md §5.1: (pin, net, face, silk label).
@@ -37,7 +36,6 @@ J6_PINS = {'+3V3': 1, 'GND': 2, 'MCU_SWCLK': 3, 'CON_TX_J': 4, 'MCU_SWDIO': 5, '
 # Only the reviewed, centred drill on each named land is released. Shared lands
 # (J1 stacked pins and the two faces of J2) are hit by the same physical hole.
 APPROVED_DRILLED_PADS = {
-    'D1': {'4', '6'},
     'J1': {'A1', 'B12', 'A4', 'B9', 'A9', 'B4', 'A12', 'B1'},
     'J2': {'11', '12'},
 }
@@ -51,24 +49,32 @@ def j2_row(pin):
 FLASH_MPN = 'W25Q64JVZPIQ'
 STATUS_MPN = 'WS2812B-2020-V6'
 VBUS_ESD_MPN = 'H5VL10B'
+USB_ESD_MPN = 'USBLC6-2P6(UMW)'
+TARGET_ESD_MPN = 'TPD4S010DQAR-N'
 
-# KiCad Value fields (ohms): lower R only on UART TX and the G0/G1 I²C pair.
-# R10–R24 are target series resistors; R25/R26 belong to the service console.
-INTERFACE_SERIES_OHMS = {f'R{n}': '47' if n in (13, 15, 17, 18) else '220'
-                         for n in range(10, 27)}
-INTERFACE_SERIES_MPN = {'47': 'RC0402FR-0747RL', '220': 'RC0402FR-07220RL'}
+LDO_MPN = 'BCT2057ELT33-TR'
+LDO_CAP_MPN = 'GRM188R61E475KE11D'
+PACK_MPN = '4D02WGJ0101TCE'
+# Isolated elements A–D: MCU pad n, connector/ESD pad 9-n. RN1.D is unused.
+PACK_SIGNALS = {'RN1': ('T_SWDIO', 'T_SWCLK', 'T_nRESET'),
+                'RN2': ('RX1', 'TX1', 'RX2', 'TX2'),
+                'RN3': ('TGPIO3', 'TGPIO2', 'TGPIO1', 'TGPIO0'),
+                'RN4': tuple(f'TGPIO{i}' for i in range(4, 8))}
+SERVICE_R_MPN = 'RC0402FR-07220RL'
 
 # Footprint sources by role. Library parts are re-published as ailink:Product_*
 # variants by gen_product_lib so assembly outlines live on Fab, not silk.
 FP = {
     "R": "Resistor_SMD:R_0402_1005Metric",
     "C": "Capacitor_SMD:C_0603_1608Metric",
-    "MCU": "Package_QFP:LQFP-64_10x10mm_P0.5mm",
+    "MCU": "Package_QFP:LQFP-100_14x14mm_P0.5mm",
     "OSC": "ailink:ASE_3225",
     "PHY": "ailink:USB3300_QFN32_EP_VIPPO",
     "FLASH": "Package_SON:WSON-8-1EP_6x5mm_P1.27mm_EP3.4x4.3mm",
-    "LDO": "Package_TO_SOT_SMD:SOT-23-5",
-    "SOT236": "Package_TO_SOT_SMD:SOT-23-6",
+    "LDO": "ailink:BCT2057_DFN2x2-6L",
+    "PACK": "Resistor_SMD:R_Array_Convex_4x0402",
+    "USB_ESD": "Package_TO_SOT_SMD:SOT-563",
+    "TARGET_ESD": "ailink:BORN_DFN2510-10L",
     "TVS": "ailink:H5VL10B_DFN1006-2L",
     "FB": "Inductor_SMD:L_0603_1608Metric",
     "USBC": "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12",
@@ -89,8 +95,8 @@ def product_footprint_id(source):
 
 # Protected copper regions. Callers inflate these by their own clearance; the
 # base rectangles are the physical objects, not routing margins.
-USB_REAR_GND_WINDOW = (105.5, 106.6, 116.8, 113.2)    # D1 → selectors → rear PHY
-CLOCK_REAR_GND_WINDOW = (116.82, 111.65, 120.2, 116.5)  # Y1/XI → PH0; +3V3 passes below
+USB_REAR_GND_WINDOW = (104.6, 106.6, 116.8, 113.2)    # D1 → selectors → rear PHY
+CLOCK_REAR_GND_WINDOW = (116.82, 111.65, 120.2, 117.8)  # Y1/XI → PH0; +3V3 passes below
 REAR_REFERENCE_WINDOWS = (USB_REAR_GND_WINDOW, CLOCK_REAR_GND_WINDOW)
 HSE_BODY = (117.70, 114.00, 121.10, 116.75)           # rear Y1 island (center 119.40, 115.375), including lands
 

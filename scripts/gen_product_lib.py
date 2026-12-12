@@ -5,12 +5,13 @@ J2 uses two independent rows of surface pads on opposite board faces.
 The nominal 0.64 mm square pins need a centring fixture on a 1.6 mm PCB;
 mechanical qualification remains a sample-assembly operation.
 """
+import copy
 import os
 from pathlib import Path
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from product_config import FLASH_MPN, FP, USB_LINK_COMMON, USB_LINK_FOOTPRINTS, USB_LINK_OUT, USB_LINK_PITCH, product_footprint_id
+from product_config import FLASH_MPN, FP, LDO_MPN, TARGET_ESD_MPN, USB_ESD_MPN, USB_LINK_COMMON, USB_LINK_FOOTPRINTS, USB_LINK_OUT, USB_LINK_PITCH, product_footprint_id
 
 ROOT = Path(__file__).resolve().parents[1]
 LIB = ROOT / "hardware/lib/ailink.pretty"
@@ -45,11 +46,15 @@ def product_variants(sources=None):
         fp.Value().SetVisible(False)
         if name == 'PinHeader_1x04_P2.54mm_Vertical':
             fp.Models().clear()  # User-solderable holes have no installed connector.
+            # Optional 2.54 mm wide strip: reserve 0.25 mm on each long side.
+            # Keep the stock end clearance, drills, lands and Fab outline.
+            for item in fp.GraphicalItems():
+                if item.GetLayer() == pcbnew.F_CrtYd:
+                    item.SetStart(pcbnew.VECTOR2I(pcbnew.FromMM(-1.52), item.GetStartY()))
+                    item.SetEnd(pcbnew.VECTOR2I(pcbnew.FromMM(1.52), item.GetEndY()))
         if name == 'USB_C_Receptacle_HRO_TYPE-C-31-M-12':
             # The HRO STEP travels with the project (same footprint origin).
             project_model(fp, name + '.step')
-        if source == FP['MCU']:
-            project_model(fp, 'STM32F446RET6_mark.wrl', replace=False)
         if source == FP['RGB']:
             project_model(fp, 'WS2812B-2020-V6.step')
         if source == FP['LED']:
@@ -104,6 +109,93 @@ def vbus_esd_footprint():
     return '\n'.join(lines + [')', ''])
 
 
+def ldo_footprint():
+    """BCT2057 Rev 1.5 p.11: use recommended lands, not package metal dimensions."""
+    name = FP['LDO'].split(':')[1]
+    lines = [f'(footprint "{name}" (version 20260206) (generator pcbnew) (layer "F.Cu") (attr smd)',
+             ' (descr "Broadchip BCT2057 DFN2x2-6L; thermal land 0 = GND; Rev 1.5 p.11")',
+             ' (property "Reference" "U" (at 0 -2) (layer "F.Fab") (hide yes))',
+             f' (property "Value" "{name}" (at 0 2) (layer "F.Fab") (hide yes))',
+             ' (fp_poly (pts (xy -1 -0.65) (xy -0.65 -1) (xy 1 -1) (xy 1 1) (xy -1 1)) (stroke (width 0.1) (type solid)) (fill none) (layer "F.Fab"))',
+             ' (fp_rect (start -1.45 -1.25) (end 1.45 1.25) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))']
+    for pin, x, y, w, h in [(0, 0, 0, .7, 1.2), *[(n, -.9 if n <= 3 else .9, y, .6, .3)
+                            for n, y in enumerate((-.65, 0, .65, .65, 0, -.65), 1)]]:
+        lines.append(f' (pad "{pin}" smd rect (at {x:g} {y:g}) (size {w:g} {h:g}) (layers "F.Cu" "F.Mask" "F.Paste"))')
+    lines.append(' (model "${KICAD10_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/DFN-6-1EP_2x2mm_P0.65mm_EP1x1.6mm.step" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))')
+    return '\n'.join(lines + [')', ''])
+
+
+def ldo_symbol():
+    from sexp import find, find_all
+    from symlib import get_symbol
+    sym = get_symbol('Regulator_Linear', 'AP2112K-3.3', embed_name=LDO_MPN, value=LDO_MPN,
+                     extra_props={'Footprint': FP['LDO'], 'ki_fp_filters': '*BCT2057*',
+                                  'Datasheet': 'https://www.broadchip.com/Public/Uploads/uploadfile/files/20240724/BCT2057.pdf',
+                                  'Description': 'Broadchip fixed 3.3 V LDO, DFN2x2-6L, exposed ground pad 0'})
+    for unit in find_all(sym, 'symbol'):
+        for p in find_all(unit, 'pin'):
+            num = find(p, 'number'); old = num[1]
+            num[1] = {'1':'6', '2':'3', '3':'4', '4':'2', '5':'1'}[old]
+            if old in ('2', '4'):
+                extra = copy.deepcopy(p)
+                find(extra, 'number')[1] = '0' if old == '2' else '5'
+                if old == '2':
+                    find(extra, 'name')[1] = 'EP'
+                    find(extra, 'at')[1] = 2.54
+                else:
+                    find(extra, 'at')[2] = -2.54
+                unit.append(extra)
+    return sym
+
+
+def target_esd_footprint():
+    """BORN TPD4S010DQAR-N, rev 2022-Jan-1-A p.4 recommended land pattern."""
+    name = FP['TARGET_ESD'].split(':')[1]
+    lines = [f'(footprint "{name}" (version 20260206) (generator pcbnew)',
+             ' (layer "F.Cu") (attr smd)',
+             ' (descr "BORN DFN2510-10L; pins 3 and 8 form the continuous centre ground land")',
+             ' (property "Reference" "D" (at 0 -2) (layer "F.Fab") (hide yes))',
+             f' (property "Value" "{name}" (at 0 2) (layer "F.Fab") (hide yes))',
+             ' (fp_poly (pts (xy -0.5 -1.0) (xy -0.25 -1.25) (xy 0.5 -1.25) (xy 0.5 1.25) (xy -0.5 1.25)) (stroke (width 0.08) (type solid)) (fill none) (layer "F.Fab"))',
+             ' (fp_rect (start -1.05 -1.50) (end 1.05 1.50) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))']
+    for i in range(5):
+        # Eight 0.675 × 0.20 lands; two abutting halves of the 1.55 × 0.40 ground.
+        x, length, width = (.3875, .775, .4) if i == 2 else (.4375, .675, .2)
+        for pin, cx in ((1+i, -x), (10-i, x)):
+            lines.append(f' (pad "{pin}" smd rect (at {cx:g} {(i-2)*.5:g}) (size {length:g} {width:g}) (layers "F.Cu" "F.Mask" "F.Paste"))')
+    lines.append(' (model "${KICAD10_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/Diodes_UDFN-10_1x2.5mm_P0.5mm.step" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))')
+    return '\n'.join(lines + [')', ''])
+
+
+def esd_symbols():
+    import sexp
+    from symlib import get_symbol
+    usb = get_symbol('Power_Protection', 'USBLC6-2P6', embed_name='UMW_USBLC6-2P6', value=USB_ESD_MPN,
+                     extra_props={'Reference': 'D', 'Footprint': product_footprint_id(FP['USB_ESD']),
+                                  'Datasheet': 'https://www.lcsc.com/datasheet/C29780639.pdf',
+                                  'Description': 'UMW two-channel flow-through USB protection, SOT-563',
+                                  'ki_fp_filters': '*SOT-563*'})
+    usb.append(sexp.parse('(jumper_pin_groups ("1" "6") ("3" "4"))'))
+    font = '(effects (font (size 1.27 1.27)))'
+    name = TARGET_ESD_MPN
+    body = [f'(symbol "{name}" (pin_names (offset 0.635)) (in_bom yes) (on_board yes)',
+            f'(property "Reference" "D" (at 0 10.16 0) {font})',
+            f'(property "Value" "{name}" (at 0 -10.16 0) {font})',
+            f'(property "Footprint" "{FP["TARGET_ESD"]}" (at 0 0 0) (hide yes) {font})',
+            f'(property "Datasheet" "https://www.lcsc.com/datasheet/C6165130.pdf" (at 0 0 0) (hide yes) {font})',
+            f'(symbol "{name}_0_1" (rectangle (start -13.97 5.08) (end 13.97 -5.08) (stroke (width 0.254) (type default)) (fill (type background))))',
+            f'(symbol "{name}_1_1"']
+    pins = [(1, 'IO1', -11.43, 7.62, 270), (2, 'IO2', -3.81, 7.62, 270),
+            (4, 'IO3', 3.81, 7.62, 270), (5, 'IO4', 11.43, 7.62, 270),
+            (3, 'GND', -5.08, -7.62, 90), (8, 'GND', 5.08, -7.62, 90)]
+    pins.extend((pin, 'NC', x, 0, 0) for pin, x in zip((6, 7, 9, 10), (-7.62, -2.54, 2.54, 7.62)))
+    for pin, label, x, y, angle in pins:
+        nc = label == 'NC'
+        body.append(f'(pin {"no_connect" if nc else "passive"} line (at {x} {y} {angle}) (length {0 if nc else 2.54}) '
+                    f'{"(hide yes)" if nc else ""} (name "{label}" {font}) (number "{pin}" {font}))')
+    return usb, sexp.parse(' '.join(body) + '))')
+
+
 def oscillator_footprint():
     """Stock lands, with a project-owned review model based on the ASE drawing."""
     name = 'Oscillator_SMD_Abracon_ASE-4Pin_3.2x2.5mm'
@@ -130,9 +222,15 @@ def header():
              ' (descr "2x6 straight square-pin straddle header; 1.6mm PCB; fixture required")',
              ' (property "Reference" "J" (at -5 0) (layer "F.Fab") (effects (font (size 0.8 0.8) (thickness 0.12))))',
              ' (property "Value" "2x6 STRADDLE" (at 1.27 9) (layer "F.Fab") (effects (font (size 0.8 0.8) (thickness 0.12))))']
+    # Keep the insulator envelope ±8 mm to 0.38 mm inside the PCB edge.
+    # Further inboard reserve the full soldering depth and 0.25 mm beyond
+    # the outer lands (6.35 mm offset + 0.65 mm half-width).
+    corners = [(-4.2, -7.25), (-.38, -7.25), (-.38, -8), (2.79, -8),
+               (2.79, 8), (-.38, 8), (-.38, 7.25), (-4.2, 7.25)]
     for side in ('F', 'B'):
-        parts += [f' (fp_rect (start -4.2 -8) (end 2.79 8) (stroke (width 0.05) (type solid)) (fill none) (layer "{side}.CrtYd"))',
-                  f' (fp_rect (start 0 -7.62) (end 2.54 7.62) (stroke (width 0.1) (type solid)) (fill none) (layer "{side}.Fab"))']
+        for (x, y), (u, v) in zip(corners, corners[1:] + corners[:1]):
+            parts.append(f' (fp_line (start {x} {y}) (end {u} {v}) (stroke (width 0.05) (type solid)) (layer "{side}.CrtYd"))')
+        parts.append(f' (fp_rect (start 0 -7.62) (end 2.54 7.62) (stroke (width 0.1) (type solid)) (fill none) (layer "{side}.Fab"))')
     for col in range(6):
         y = -6.35 + col * 2.54
         for row, side in enumerate(('F', 'B')):
@@ -174,7 +272,7 @@ def update_symbol_library(dest):
                        extra_props={'Footprint': product_footprint_id(FP['FLASH']),
                                     'Description': '64 Mbit SPI NOR Flash, WSON-8 6x5mm with exposed pad',
                                     'Datasheet': 'https://media.digikey.com/pdf/Data%20Sheets/Winbond%20PDFs/W25Q64JV_Rev_C.pdf'})
-    generated = [flash, phy_symbol(PHY_ID.split(':')[1]), usb_link_symbol(), *(blue_body_symbol(n) for n in BLUE_BODY_SOURCES),
+    generated = [flash, ldo_symbol(), *esd_symbols(), phy_symbol(PHY_ID.split(':')[1]), usb_link_symbol(), *(blue_body_symbol(n) for n in BLUE_BODY_SOURCES),
                  pinout_mcu()]
     names = {s[1] for s in generated} | {PREVIOUS}
     lib = [s for s in lib if not (isinstance(s, list) and s[0] == 'symbol' and s[1] in names)]
@@ -191,6 +289,8 @@ def main():
     for fpid in USB_LINK_FOOTPRINTS.values():
         (LIB/(fpid.split(':')[1]+'.kicad_mod')).write_text(usb_link_footprint(fpid))
     (LIB/(FP['TVS'].split(':')[1]+'.kicad_mod')).write_text(vbus_esd_footprint())
+    (LIB/(FP['TARGET_ESD'].split(':')[1]+'.kicad_mod')).write_text(target_esd_footprint())
+    (LIB/(FP['LDO'].split(':')[1]+'.kicad_mod')).write_text(ldo_footprint())
     product_variants()
     update_symbol_library(ROOT/'hardware/lib/ailink.kicad_sym')
     print('Project footprints and symbols generated')

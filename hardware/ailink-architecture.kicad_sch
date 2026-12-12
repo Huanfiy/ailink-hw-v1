@@ -881,7 +881,7 @@
 		)
 		(uuid "04b72304-aaf0-455a-a54f-6372832581a5")
 	)
-	(text "D4 / D5  ·  SRV05-4"
+	(text "D4 / D5  ·  4ch ESD"
 		(exclude_from_sim no)
 		(at 303 86 0)
 		(effects
@@ -933,7 +933,7 @@
 		)
 		(uuid "12cc7384-7bae-589f-8658-26750d6e6de4")
 	)
-	(text "U3   AP2112K-3.3"
+	(text "U3   BCT2057 · 3.3 V"
 		(exclude_from_sim no)
 		(at 208.5 204.9 0)
 		(effects
@@ -1210,7 +1210,7 @@
 		)
 		(uuid "77567b16-2e6a-448b-8eed-2cfb06932499")
 	)
-	(text "G0–G1 47 Ω  ·  G2–G7 220 Ω"
+	(text "G0–G7  ·  RN3/RN4 100 Ω"
 		(exclude_from_sim no)
 		(at 303 80.9 0)
 		(effects
@@ -1236,7 +1236,7 @@
 		)
 		(uuid "7a4d73fb-1d63-499e-9a2c-25d4ec9a2bd8")
 	)
-	(text "D2 / D3  ·  SRV05-4"
+	(text "D2 / D3  ·  4ch ESD"
 		(exclude_from_sim no)
 		(at 303 59 0)
 		(effects
@@ -1327,7 +1327,7 @@
 		)
 		(uuid "903a26ac-0d1c-49d4-a1ab-1bfc91666dda")
 	)
-	(text "TX 47 Ω  ·  RX / SWD 220 Ω"
+	(text "UART / SWD  ·  RN1/RN2 100 Ω"
 		(exclude_from_sim no)
 		(at 303 53.9 0)
 		(effects
@@ -1353,7 +1353,7 @@
 		)
 		(uuid "9196ee33-7464-41b6-b95a-856e9c5f1485")
 	)
-	(text "STM32F446RET6"
+	(text "STM32F446VCT6"
 		(exclude_from_sim no)
 		(at 183 88.5 0)
 		(effects

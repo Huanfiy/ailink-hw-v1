@@ -39,7 +39,7 @@ def main():
     check(len(board.GetFootprints()) == len(components) and fps.keys() == components.keys(),
           f"{len(components)} product footprints match the schematic")
     bad_links = sorted(ref for ref in fps.keys() & components.keys()
-                       if fps[ref].GetPath().AsString() != components[ref]['path'])
+                       if fps[ref].GetPath().AsString() not in components[ref]['paths'])
     check(not bad_links, f'Native F8 symbol associations; mismatched paths: {bad_links}')
     check(
         not any(ref.startswith(("SW", "H")) for ref in fps),
@@ -60,17 +60,35 @@ def main():
     for ref in ('D1', 'D7', 'U2', 'U3', 'J6', 'U6', 'Y1', 'JP1', 'JP2',
                 'R43', 'R44', 'R45', *(f'C{i}' for i in range(19, 29))):
         check(fps[ref].GetLayer() == pcbnew.B_Cu, ref + " on back")
+    for ref in ('RN1', 'RN2', 'RN3', 'RN4'):
+        check(fps[ref].GetLayer() == FACE[PLACEMENT[ref][3]], f'{ref} on designated interface face')
     u1 = fps['U1']
     p1, center = u1.FindPadByNumber('1').GetPosition(), u1.GetPosition()
     check(u1.GetLayer() == pcbnew.F_Cu and u1.GetOrientationDegrees() == 90
           and p1.x < center.x and p1.y > center.y, 'U1 front, pin 1 lower left (USB on left)')
-    for axis, refs in [('x', ('JP1', 'JP2')), ('x', ('C6', 'R43', 'C22')),
+    for axis, refs in [('x', ('JP1', 'JP2')), ('x', ('R43', 'C22')),
                        ('y', ('C22', 'C26')), ('y', ('C25', 'C27')),
-                       ('y', ('C3', 'C24', 'C21', 'C4', 'C7')),
-                       ('x', ('R11', 'R12', 'R16')),
+                       ('y', ('C24', 'C21', 'C7')), ('y', ('C30', 'C31')),
+                       ('y', ('C3', 'C12')), ('x', ('J3', 'J4')),
+                       ('x', ('RN1', 'RN2')),
                        ('x', ('R32', 'R33', 'R34', 'R35'))]:
         check(len({getattr(fps[r].GetPosition(), axis) for r in refs}) == 1,
               f'{"/".join(refs)} aligned on a common {axis} coordinate')
+    # Looking at the back, USB up: PCB y increases to the right, x toward J2.
+    mirror_pairs = [('D3','D2'), ('RN2','RN1'), ('R34','R33'), ('R35','R32')]
+    for left, right in mirror_pairs:
+        a, b = (fps[r].GetPosition() for r in (left, right))
+        check(a.x == b.x and a.y < b.y and a.y + b.y == box.GetOrigin().y + box.GetEnd().y,
+              f'{left}/{right} mirrored about the longitudinal board centreline')
+    row = [fps[r].GetPosition() for r in ('D3', 'RN2', 'RN1', 'D2')]
+    check(all(a.y < b.y for a, b in zip(row, row[1:])) and row[0].x == row[-1].x
+          and fps['R32'].GetPosition().x > max(p.x for p in row),
+          'J2 rear: D3 and D2 flank the series packs; LED resistors form a separate row toward J2')
+    check(all(fps[r].FindPadByNumber('1').GetPosition().x < fps[r].FindPadByNumber('8').GetPosition().x
+              for r in ('RN1', 'RN2')) and all(
+          (fps[r].FindPadByNumber('1').GetPosition().y - fps[r].FindPadByNumber('10').GetPosition().y)
+          * (fps[pack].GetPosition().y - fps[r].GetPosition().y) > 0 for r, pack in (('D3','RN2'), ('D2','RN1'))),
+          'J2 packs face MCU in / header out; both ESD I/O banks face their series packs')
     for ref in ("D9", "D8"):
         x, y, _, side = PLACEMENT[ref]
         p = fps[ref].GetPosition()
@@ -120,7 +138,7 @@ def main():
             item.GetNetClassSlow().GetDiffPairGap() == pc.mm(0.15) for item in (p, n)),
             f'{pos} / {neg}: KiCad differential pair, 8 mil width and 0.15 mm gap')
     main_nets = {'VBUS', '+3V3'}
-    local_nets = {'GND', 'VDDA', 'Net-(U1-VCAP_1)', *map(pcb_net_name, ('PHY_1V8A', 'PHY_1V8D', 'SHIELD'))}
+    local_nets = {'GND', 'VDDA', *map(pcb_net_name, ('VCAP_1', 'VCAP_2', 'PHY_1V8A', 'PHY_1V8D', 'SHIELD'))}
     expected = {**dict.fromkeys(local_nets | set(USB_NETS), local), **dict.fromkeys(main_nets, main_rail)}
     bad_defaults = [n.GetNetname() for n in board.GetNetsByName().values() if n.GetNetname() and
                     n.GetNetClassSlow().GetTrackWidth() != expected.get(n.GetNetname(), signal)]
@@ -147,9 +165,9 @@ def main():
     def has_trunk(segs, pad):
         pos = pad.GetPosition()
         return any((s.GetStart() - pos).EuclideanNorm() <= pc.mm(0.2) or (s.GetEnd() - pos).EuclideanNorm() <= pc.mm(0.2) for s in segs)
-    check(all(has_trunk(vbus_16, p) for p in (fps['J1'].FindPadByNumber('A4'), fps['U3'].FindPadByNumber('1'), fps['J2'].FindPadByNumber('2')))
-          and all(has_trunk(p33_16, p) for p in (fps['U3'].FindPadByNumber('5'), fps['J2'].FindPadByNumber('6'))),
-          'Main VBUS (J1/U3/J2.2) and +3V3 (U3.5/J2.6) trunks routed at 16 mil')
+    check(all(has_trunk(vbus_16, p) for p in (fps['J1'].FindPadByNumber('A4'), fps['U3'].FindPadByNumber('6'), fps['J2'].FindPadByNumber('2')))
+          and all(has_trunk(p33_16, p) for p in (fps['U3'].FindPadByNumber('1'), fps['J2'].FindPadByNumber('6'))),
+          'Main VBUS (J1/U3.6/J2.2) and +3V3 (U3.1/J2.6) trunks routed at 16 mil')
     vias = [t for t in tracks if t.GetClass() == 'PCB_VIA']
     copper_layers = (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu)
     check(all(v.GetDrillValue() == pc.mm(0.30) and
@@ -158,7 +176,7 @@ def main():
     clock = set(CLOCK_NETS)
     clock_tracks = [t for t in tracks if t.GetNetname() in clock]
     transitions = [t for t in clock_tracks if t.GetClass() == 'PCB_VIA']
-    ph0 = fps['U1'].FindPadByNumber('5').GetPosition()
+    ph0 = fps['U1'].FindPadByNumber('12').GetPosition()
     front_length = sum(t.GetLength() for t in clock_tracks if t.GetClass() != 'PCB_VIA'
                        and t.GetLayer() == pcbnew.F_Cu) / 1e6
     check(len(transitions) == 1 and 0 < front_length <= 2.0
@@ -169,7 +187,7 @@ def main():
     refclk = graph(board, pcb_net_name('REF24'))
     xi = path(refclk, ('Y1','3'), ('U6','28'))
     check(xi is not None and all(node[0] == pcbnew.B_Cu for node in xi[1])
-          and path(refclk, ('Y1','3'), ('U1','5')) is not None,
+          and path(refclk, ('Y1','3'), ('U1','12')) is not None,
           'Y1 reaches XI entirely on the back and PH0 on the front')
     ep = next(p for p in fps['U6'].Pads() if p.GetNumber() == '33' and p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD)
     holes = [v for v in tracks if v.GetClass() == 'PCB_VIA' and v.GetNetname() == 'GND' and ep.HitTest(v.GetPosition())]

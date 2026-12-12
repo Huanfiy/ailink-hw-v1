@@ -607,7 +607,7 @@
       },
       {
         "netclass": "POWER",
-        "pattern": "Net-(U1-VCAP_1)"
+        "pattern": "/ailink/VCAP_*"
       },
       {
         "netclass": "POWER",
