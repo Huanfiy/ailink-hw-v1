@@ -5,6 +5,7 @@ that netlist-only tools can use it. Rectangles are (x0, y0, x1, y1).
 """
 
 REVISION = "v1.0"
+ENIG_GROUP = f"huan · ailink {REVISION}"
 MCU_MPN = "STM32F446VCT6"
 COPPER_CLEARANCE_MM = 0.10  # Same-layer, different-net copper; not the USB pair gap.
 X0, Y0, X1, Y1 = 100.0, 101.0, 138.0, 121.0

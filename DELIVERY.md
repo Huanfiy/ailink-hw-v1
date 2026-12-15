@@ -12,11 +12,11 @@
 
 **当前阶段：38 × 20 mm VCT6 板已通过数字检查，并生成 [v1.0 首样制造包](outputs/ailink-fab.zip)。实物验证和量产放行尚未完成。**
 
-本次制造导出（PCB SHA-256 前缀 `8862691f45749373`，电气原理图 `4265b7a42a5c1c9b`）：[ERC](outputs/reports/erc-report.txt) 零违规；[重填铜 DRC](outputs/reports/drc-report.json) 零违规、零未连接、零原理图一致性差异。[网表](outputs/reports/netlist-check.txt)和[装配检查](outputs/reports/assembly-check.txt)通过。
+本次制造导出（PCB SHA-256 前缀 `2525dbb921e8e9e6`，电气原理图 `4265b7a42a5c1c9b`）：[ERC](outputs/reports/erc-report.txt) 零违规；[重填铜 DRC](outputs/reports/drc-report.json) 零违规、零未连接、零原理图一致性差异。[网表](outputs/reports/netlist-check.txt)和[装配检查](outputs/reports/assembly-check.txt)通过。
 
 J2 双路 SGM2593D 已接入，PC9 / PD9 独立使能，默认关闭。固件尚未适配；实测限流、浪涌和温升前不标称持续输出，见[电源与启动](product.md#电源与启动)。
 
-J3/J4 的八个孔环与 J6.1/.3/.5 已按[局部铣边规则](hardware/ailink.kicad_dru)通过；投板前仍须按[制造条件](docs/design/fab-notes.md#板规格)与板厂书面确认铣边/钻孔公差、邮票孔拼板（禁 V 割）、实际叠层 90 Ω 阻抗及 U6 盘中孔盖铜工艺。
+J3/J4 的八个孔环与 J6.1/.3/.5 已按[局部铣边规则](hardware/ailink.kicad_dru)通过；投板前仍须按[制造条件](docs/design/fab-notes.md#板规格)与板厂书面确认铣边/钻孔公差、邮票孔拼板（禁 V 割）、背面沉金横标的阻焊桥及对位能力、实际叠层 90 Ω 阻抗及 U6 盘中孔盖铜工艺。
 
 [USB 几何检查](outputs/reports/si-report.txt) 的 FS/HS 正反插路径均经过 D1 两端焊盘，长度差均在 2 mm 内；[产品检查](outputs/reports/product-check.txt) 通过，含线宽连续性和背面 USB、REF24 走线及其 0.42 mm 回流带的 L3 实铺地铜覆盖。完整源文件 SHA-256 见[校验清单](outputs/reports/verification.json)。投板前还需复核 [GPIO 选装针座与 J2 焊尾、夹具的间隙](docs/design/fab-notes.md#装配)、ULPI 总线时序、供电与去耦回路，确认 256 KiB 的 boot/app 分区和升级边界。
 

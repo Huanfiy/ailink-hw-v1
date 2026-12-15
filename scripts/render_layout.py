@@ -34,7 +34,7 @@ def main():
     element(root, 'desc', id='desc').text = (
         f'同一块 {size} 四层产品板。USB 在左，2×6 夹板针在右。'
         '正面为双 UART 和逐针对齐的四颗通信灯；PWR、STATUS 在 USB 座两侧。'
-        '背面沿长轴翻面显示 USB3300、24 MHz 有源时钟、SWD、电源、ESD、Flash 及维护触点。'
+        '背面沿长轴翻面显示 USB-C 端沉金横标、USB3300、24 MHz 有源时钟、SWD、电源、ESD、Flash 及维护触点。'
         '长边各四个可选焊接 GPIO 孔，无 BOOT 或 RST 按键。元件中心和焊盘来自 PCB，器件本体为示意。')
     element(root, 'style').text = 'text{font-family:"Noto Sans CJK SC","DejaVu Sans",sans-serif}'
     element(root, 'rect', width=1600, height=780, fill='#f5f7fa')
@@ -130,18 +130,22 @@ def main():
             px,py=project(103.6,111)
             label(root,px,py+5,'USB-C',13,'#344a5a',anchor='middle')
         for item in board.GetDrawings():
-            if item.GetClass()!='PCB_TEXT':continue
-            if item.GetLayer()!=(pcbnew.F_SilkS if front else pcbnew.B_SilkS):continue
-            # Render the actual silk strokes: rotating the rear view also flips
-            # its Y axis, so a horizontal SVG text stand-in gives wrong legends.
-            strokes = pcbnew.SHAPE_POLY_SET()
-            item.TransformTextToPolySet(strokes, 0, pc.mm(.005), pcbnew.ERROR_INSIDE)
+            if not front and item.GetLayer() == pcbnew.B_Mask and isinstance(item, pcbnew.PCB_SHAPE):
+                strokes = item.GetPolyShape()
+                color, attrs = copper, {'data_mask': 'B.Mask'}
+            elif item.GetClass() == 'PCB_TEXT' and item.GetLayer() == (pcbnew.F_SilkS if front else pcbnew.B_SilkS):
+                # Project the actual strokes so the rear legends mirror with the board.
+                strokes = pcbnew.SHAPE_POLY_SET()
+                item.TransformTextToPolySet(strokes, 0, pc.mm(.005), pcbnew.ERROR_INSIDE)
+                color, attrs = '#e3edf0', {'data_silk': item.GetText()}
+            else:
+                continue
             def outline(chain):
                 pts = [chain.CPoint(i) for i in range(chain.PointCount())]
                 return 'M' + 'L'.join('%.2f,%.2f' % project(pc.to_mm(p.x), pc.to_mm(p.y)) for p in pts) + 'Z'
             for i in range(strokes.OutlineCount()):
                 shape = outline(strokes.Outline(i)) + ''.join(outline(strokes.Hole(i,j)) for j in range(strokes.HoleCount(i)))
-                element(root, 'path', d=shape, fill='#e3edf0', fill_rule='evenodd', data_silk=item.GetText())
+                element(root, 'path', d=shape, fill=color, fill_rule='evenodd', **attrs)
         for pin,_net,face,name in J2_PINS:
             if face!=side:continue
             px,py=project(X1+9,HEADER_Y[j2_row(pin)])

@@ -6,6 +6,7 @@ USB left; front UART, rear SWD/power, two optional GPIO hole rows.
 """
 import math
 import os
+from pathlib import Path
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -14,7 +15,7 @@ from pcb_common import mm, pt
 
 import pcbnew
 
-from product_config import X0, Y0, X1, Y1, CORNER_R, GPIO_BANKS, HEADER_Y, MCU_CENTER, J2_PINS, REVISION, COPPER_CLEARANCE_MM
+from product_config import X0, Y0, X1, Y1, CORNER_R, GPIO_BANKS, HEADER_Y, MCU_CENTER, J2_PINS, REVISION, ENIG_GROUP, COPPER_CLEARANCE_MM
 
 # In the USB-up rear view, PCB y is horizontal; mirror the J2 rows about the board centre.
 J2_AXIS_Y = (Y0 + Y1) / 2
@@ -135,10 +136,26 @@ def place_gpio_legend(text, pad, inward):
     text.SetPosition(position(hi))
 
 
+def copy_rear_mark(board, ground):
+    # The routed board owns the vector artwork and its local ground pour.
+    source = pcbnew.LoadBoard(str(Path(__file__).resolve().parents[1] / 'hardware/ailink.kicad_pcb'))
+    group = next(g for g in source.Groups() if g.GetName() == ENIG_GROUP).DeepClone()
+    group.SetParent(board)
+    for item in group.GetItems():
+        item.SetParent(board)
+        if isinstance(item, pcbnew.ZONE):
+            item.UnFill()  # Refill against the candidate's own routing and ground vias.
+            item.SetNet(ground)
+        else:
+            # Even unconnected mask graphics hold the source board's net-0 pointer.
+            item.SetNet(board.FindNet(0))
+        board.Add(item)
+    board.Add(group)
+
+
 def build():
     # NewBoard can rewrite the companion project with KiCad defaults.
     # Preserve the project's declared rules and net classes explicitly.
-    from pathlib import Path
     project = Path(pc.PCB).with_suffix('.kicad_pro')
     project_text = project.read_text()
     board = pcbnew.NewBoard(pc.PCB)
@@ -256,6 +273,7 @@ def build():
             place_gpio_legend(t, pad, 1 if jref == 'J3' else -1)
         board.Add(t)
 
+    copy_rear_mark(board, netmap['GND'])
     board.BuildListOfNets()
     pcbnew.SaveBoard(pc.PCB, board)
     project.write_text(project_text)

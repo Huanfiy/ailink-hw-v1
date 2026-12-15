@@ -9,7 +9,7 @@ from fanout_product import collides
 from gen_pcb import PLACEMENT
 from product_config import (
     APPROVED_DRILLED_PADS, CLOCK_NETS, X0, Y0, X1, Y1,
-    HEADER_Y,
+    ENIG_GROUP, HEADER_Y,
     HSE_BODY,
     J2_PINS, UART_LED_PINS,
     USB_NETS, USB_PAIRS, PROTECTED_NETS, COPPER_CLEARANCE_MM,
@@ -45,6 +45,25 @@ def missing_reference(rear, vias, zones, margin):
         if band.OutlineCount():
             missing.append(net)
     return missing
+
+
+def rear_mark_ok(board, vias):
+    # Mask artwork alone can pass DRC even when the copper beneath it disappears.
+    items = next((g.GetItems() for g in board.Groups() if g.GetName() == ENIG_GROUP), ())
+    windows = pcbnew.SHAPE_POLY_SET()
+    for item in items:
+        if item.GetLayer() == pcbnew.B_Mask:
+            windows.BooleanAdd(item.GetPolyShape())
+    zone = next((z for z in items if isinstance(z, pcbnew.ZONE) and z.GetLayer() == pcbnew.B_Cu), None)
+    if windows.IsEmpty() or not zone or zone.GetNetname() != 'GND':
+        return False
+    fill = zone.GetFilledPolysList(pcbnew.B_Cu)
+    if fill.OutlineCount() != 1 or not any(v.GetNetname() == 'GND' and fill.Contains(v.GetPosition()) for v in vias):
+        return False
+    if any(windows.SquaredDistance(v.GetPosition()) <= (v.GetDrillValue() // 2) ** 2 for v in vias):
+        return False
+    windows.BooleanSubtract(fill)
+    return windows.IsEmpty()
 
 
 def main():
@@ -221,6 +240,7 @@ def main():
               if not z.GetIsRuleArea() and z.GetLayer() in (pcbnew.In1_Cu, pcbnew.In2_Cu)),
           'Continuous inner copper: one filled island per ground / supply zone')
     vias = [t for t in tracks if t.GetClass() == 'PCB_VIA']
+    check(rear_mark_ok(board, vias), f'{ENIG_GROUP}: rear ENIG windows on connected GND, clear of via drills')
     copper_layers = (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu)
     check(all(v.GetDrillValue() == pc.mm(0.30) and
               all(v.GetWidth(layer) == pc.mm(0.50) for layer in copper_layers) for v in vias),
