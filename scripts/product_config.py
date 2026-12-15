@@ -1,10 +1,11 @@
-"""Mechanical constants for the v0.5 product layout (millimetres).
+"""Mechanical constants for the STM32 product layout (millimetres).
 
 Pure data plus a few rectangle helpers; this module must not import pcbnew so
 that netlist-only tools can use it. Rectangles are (x0, y0, x1, y1).
 """
 
-REVISION = "v0.5"
+REVISION = "v1.0"
+MCU_MPN = "STM32F446VCT6"
 COPPER_CLEARANCE_MM = 0.10  # Same-layer, different-net copper; not the USB pair gap.
 X0, Y0, X1, Y1 = 100.0, 101.0, 138.0, 121.0
 CORNER_R = 2.0

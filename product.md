@@ -1,6 +1,6 @@
-# ailink v0.5 · VCT6 试板硬件基线
+# ailink v1.0 · STM32F446VCT6 硬件基线
 
-更新：2026-12-12。原理图、PCB 和交付文件统一按 USB3300 HS 装配，不划分 FS/HS 版本；固件另行适配。检查和交付状态以 [DELIVERY.md](DELIVERY.md) 为准。
+更新：2026-12-13。原理图、PCB 和交付文件统一按 USB3300 HS 装配，不划分 FS/HS 版本；固件另行适配。检查和交付状态以 [DELIVERY.md](DELIVERY.md) 为准。
 
 ## 产品定义
 
@@ -27,7 +27,7 @@ USB-C 供电的双 UART、CMSIS-DAP v2 与 8 路 GPIO 工具。采用 STM32F446V
 
 ## 接口与引脚
 
-双串口按主机 CDC 顺序编号：TX1/RX1 = CDC0（USART6），TX2/RX2 = CDC1（USART1），TX/RX 均从本板看。正面排针和下半部的 `ailink v0.5` 在排针朝下时横向可读，品牌旁留白给后续 logo。J2 按正面俯视（USB 左、排针右）从上到下排列：
+双串口按主机 CDC 顺序编号：TX1/RX1 = CDC0（USART6），TX2/RX2 = CDC1（USART1），TX/RX 均从本板看。正面排针和下半部的 `ailink v1.0` 在排针朝下时横向可读，品牌旁留白给后续 logo。J2 按正面俯视（USB 左、排针右）从上到下排列：
 
 | 列 | 正面奇数针 | 信号 | 背面偶数针 | 信号 |
 | --- | --- | --- | --- | --- |

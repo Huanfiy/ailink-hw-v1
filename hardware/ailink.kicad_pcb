@@ -8,7 +8,7 @@
 	)
 	(paper "A4")
 	(title_block
-		(rev "v0.5")
+		(rev "v1.0")
 	)
 	(layers
 		(0 "F.Cu" signal)
@@ -20019,7 +20019,7 @@
 			)
 		)
 	)
-	(gr_text "ailink v0.5"
+	(gr_text "ailink v1.0"
 		(at 129 111 90)
 		(layer "F.SilkS")
 		(uuid "5bf7ee4e-ed28-4cfd-b8e4-a86e31dc0fa0")

@@ -1,4 +1,4 @@
-# ailink v0.5 布局与装配设计
+# ailink v1.0 布局与装配设计
 
 定位和量尺寸以[主 PCB](../../hardware/ailink.kicad_pcb)为准。接口定义见[产品基线](../../product.md#接口与引脚)，实际布线进度见[交付状态](../../DELIVERY.md)。
 

@@ -11,7 +11,7 @@ import mcu_symbol
 import usb_dual as dual
 from product_config import (LIM_SW_MPN, LIM_IN_MPN, LIM_OUT_MPN, LIMIT_RESISTORS, LIMIT_TYP_MA,
                             FLASH_MPN, FP, GPIO_BANKS, LDO_CAP_MPN, LDO_MPN, PACK_MPN, PACK_SIGNALS, SERVICE_R_MPN,
-                            J2_PINS, J6_PINS, REVISION, STATUS_MPN, TARGET_ESD_MPN, USB_ESD_MPN, VBUS_ESD_MPN,
+                            J2_PINS, J6_PINS, MCU_MPN, REVISION, STATUS_MPN, TARGET_ESD_MPN, USB_ESD_MPN, VBUS_ESD_MPN,
                             product_footprint_id)
 from sexp import Sym, find
 from sch_writer import BODY_INK, FIELD_FACE, INK, LABEL_FACE, SIGNAL_INK, USB_INK, SchDoc
@@ -44,7 +44,7 @@ _TARGET_ESD = _ps(TARGET_ESD_MPN, "BORN C6165130; DFN2510-10L, 4ch ESD")
 _HDR14 = _ps("PinHeader 1x4 2.54 直针", "PinHeader 1x4 2.54 直针")
 
 PARTS = {
-    "U1": _ps("STM32F446VCT6", "LQFP100"),
+    "U1": _ps(MCU_MPN, "LQFP100"),
     "U2": _ps(FLASH_MPN, "WSON-8 6x5mm, EP to GND"),
     "U3": _ps(LDO_MPN, "Broadchip C2924396; DFN2x2-6L, 3.3V"),
     **dict.fromkeys(PACK_SIGNALS, _ps(PACK_MPN, "UNI-ROYAL C48442; 4 x 100R ±5%, isolated, convex 0402x4")),
@@ -323,7 +323,7 @@ def build(previous=None, *, sheet_uuid):
     low_bus, low_parts, low_return = 40, 45, 50
     panel("B1   STM32F446  /  LQFP100 top view", middle, top)
     origin(core_x, core_y)
-    mcu = part("U1", S_MCU, 0, 0, "STM32F446VCT6", FP["MCU"],
+    mcu = part("U1", S_MCU, 0, 0, MCU_MPN, FP["MCU"],
                fields=((0, -2), (0, 1)))
 
     # VDD and reset above the crystal and analog supply filter.

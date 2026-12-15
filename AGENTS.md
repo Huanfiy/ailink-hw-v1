@@ -4,7 +4,7 @@
 
 ## 1. 项目概貌
 
-ailink 的 VCT6 试板基于 STM32F446VCT6（LQFP100），提供 USB-C 双 UART、CMSIS-DAP v2 与 8 路 GPIO；v0.5 默认 USB3300 HS，保留片内 PHY 手工选焊，38 × 20 mm、四层、双面布局、无用户按键。配套固件在相邻仓库 [../ai-link/](../ai-link/)，不在本仓库构建。
+ailink v1.0 基于 STM32F446VCT6（LQFP100），提供 USB-C 双 UART、CMSIS-DAP v2 与 8 路 GPIO；默认 USB3300 HS，保留片内 PHY 手工选焊，38 × 20 mm、四层、双面布局、无用户按键。配套固件在相邻仓库 [../ai-link/](../ai-link/)，不在本仓库构建。
 
 [product.md](product.md) 定义产品要求；实际布线进度、检查和放行结论查 [DELIVERY.md](DELIVERY.md)。
 

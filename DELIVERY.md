@@ -1,4 +1,4 @@
-# ailink v0.5 · STM32F446VCT6 试板工程
+# ailink v1.0 · STM32F446VCT6 硬件工程
 
 打开 **`hardware/ailink.kicad_pro`**。在原理图层次结构中选 `系统架构` 看框图，选 `ailink` 看完整电路。BOM 和贴片坐标仅按默认 USB3300 装配导出；片内 PHY 的手工选焊见[产品基线](product.md#usb-装配与时钟)。
 
@@ -10,9 +10,9 @@
 | 布局 | [主 PCB](hardware/ailink.kicad_pcb) · [布局示意](docs/design/layout-options.svg) |
 | 固件接口 | [VCT6 端口与启动边界](product.md#接口与引脚)；尚未移植 app/boot |
 
-**当前阶段：38 × 20 mm VCT6 试板已布通并通过数字检查，供评审；未做实物验证，未生成制造包。**
+**当前阶段：38 × 20 mm VCT6 板已通过数字检查，并生成 [v1.0 首样制造包](outputs/ailink-fab.zip)。实物验证和量产放行尚未完成。**
 
-本次评审导出（PCB SHA-256 前缀 `3fd91cb9296e666e`，电气原理图 `be0caccd880a6705`）：[ERC](outputs/reports/erc-report.txt) 零违规；[重填铜 DRC](outputs/reports/drc-report.json) 零违规、零未连接、零原理图一致性差异。[网表](outputs/reports/netlist-check.txt)和[装配检查](outputs/reports/assembly-check.txt)通过。
+本次制造导出（PCB SHA-256 前缀 `8862691f45749373`，电气原理图 `4265b7a42a5c1c9b`）：[ERC](outputs/reports/erc-report.txt) 零违规；[重填铜 DRC](outputs/reports/drc-report.json) 零违规、零未连接、零原理图一致性差异。[网表](outputs/reports/netlist-check.txt)和[装配检查](outputs/reports/assembly-check.txt)通过。
 
 J2 双路 SGM2593D 已接入，PC9 / PD9 独立使能，默认关闭。固件尚未适配；实测限流、浪涌和温升前不标称持续输出，见[电源与启动](product.md#电源与启动)。
 

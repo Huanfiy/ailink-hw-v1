@@ -7,7 +7,7 @@
   (title_block
     (title "ailink — USB3300 HS")
     (date "2026-11-27")
-    (rev "v0.5")
+    (rev "v1.0")
     (company "ailink project")
   )
   (lib_symbols
