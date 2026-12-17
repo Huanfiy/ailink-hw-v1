@@ -20345,17 +20345,6 @@
 			)
 		)
 	)
-	(gr_text "ailink v1.0"
-		(at 129 111 90)
-		(layer "F.SilkS")
-		(uuid "5bf7ee4e-ed28-4cfd-b8e4-a86e31dc0fa0")
-		(effects
-			(font
-				(size 1 1)
-				(thickness 0.15)
-			)
-		)
-	)
 	(gr_text "G4"
 		(at 127.1 103.597143 90)
 		(layer "B.SilkS")

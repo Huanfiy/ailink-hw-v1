@@ -95,8 +95,8 @@ def place_all(comps):
 
 
 SILK_TEXTS = [
-    (f"ailink {REVISION}", 129,111,1.0,"F"), ("PWR",106.5,102.8,.7,"F"),
-    ("STATUS",106.5,118.8,.7,"F"),
+    ("PWR", 106.5, 102.8, .7, "F"),
+    ("STATUS", 106.5, 118.8, .7, "F"),
 ]
 PIN_LABELS = [('J2', str(pin), label, face) for pin, _, face, label in J2_PINS]
 PIN_LABELS += [(ref, str(i+1), f'G{start+i}', face) for ref, start in GPIO_BANKS
