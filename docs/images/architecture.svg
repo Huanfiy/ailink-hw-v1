@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500">
+<defs><marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#64748b"/></marker><marker id="arr-b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0369a1"/></marker><marker id="arr-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#b45309"/></marker></defs>
+<rect x="1" y="1" width="958" height="498" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+<text x="28" y="36" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#0f172a">ailink v1.0 硬件架构与四层叠层</text>
+<text x="932" y="35" text-anchor="end" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="12" fill="#64748b">STM32F446VCT6 + USB3300 HS 架构 · 保留片内 FS 选焊</text>
+<line x1="28" y1="50" x2="932" y2="50" stroke="#e2e8f0" stroke-width="1"/>
+<rect x="28" y="76" width="112" height="70" rx="7" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="1.25"/>
+<text x="84.0" y="97.0" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#0369a1">USB-C (J1)</text>
+<text x="84.0" y="114.0" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10" fill="#475569">CC1/CC2 5.1k</text>
+<text x="84.0" y="130.0" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="9.8" fill="#64748b">D7 H5VL10B</text>
+<rect x="164" y="68" width="92" height="52" rx="7" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="1.25"/>
+<text x="210.0" y="90.0" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#0369a1">D1 ESD</text>
+<text x="210.0" y="107.0" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10" fill="#475569">USBLC6-2P6</text>
+<rect x="286" y="68" width="128" height="52" rx="7" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="1.25"/>
+<text x="350.0" y="90.0" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#0369a1">U6 USB3300</text>
+<text x="350.0" y="107.0" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10" fill="#475569">HS PHY · VIPPO</text>
+<rect x="286" y="152" width="128" height="46" rx="7" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.25"/>
+<text x="350.0" y="171.0" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Y1 24 MHz</text>
+<text x="350.0" y="188.0" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10" fill="#475569">有源 CMOS 时钟</text>
+<rect x="448" y="68" width="174" height="86" rx="7" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.25"/>
+<text x="535.0" y="89.0" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#1e40af">STM32F446VCT6</text>
+<text x="535.0" y="106.0" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10" fill="#475569">180 MHz · LQFP100</text>
+<text x="535.0" y="122.0" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="9.8" fill="#64748b">256 KB Flash · 128 KB RAM</text>
+<rect x="448" y="166" width="174" height="34" rx="7" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.25"/>
+<text x="535.0" y="187.0" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#0f172a">U2 W25Q64 (8 MB SPI3)</text>
+<line x1="140" y1="100" x2="162" y2="94" stroke="#0369a1" stroke-width="1.4" marker-end="url(#arr-b)"/>
+<line x1="256" y1="94" x2="284" y2="94" stroke="#0369a1" stroke-width="1.4" marker-end="url(#arr-b)"/>
+<text x="270" y="86" text-anchor="middle" font-family="DejaVu Sans Mono" font-size="8.5" fill="#0369a1">JP1/2</text>
+<line x1="414" y1="94" x2="446" y2="94" stroke="#0369a1" stroke-width="1.4" marker-end="url(#arr-b)"/>
+<text x="430" y="86" text-anchor="middle" font-family="DejaVu Sans Mono" font-size="8.5" fill="#0369a1">ULPI</text>
+<polyline points="270,96 270,136 430,136 430,118 446,118" fill="none" stroke="#94a3b8" stroke-width="1.1" stroke-dasharray="3,2" marker-end="url(#arr)"/>
+<text x="380" y="132" text-anchor="middle" font-family="Noto Sans CJK SC" font-size="8.8" fill="#64748b">备用片内 FS 选焊</text>
+<line x1="316" y1="152" x2="316" y2="122" stroke="#64748b" stroke-width="1.1" marker-end="url(#arr)"/>
+<polyline points="414,174 434,174 434,142 446,142" fill="none" stroke="#64748b" stroke-width="1.1" marker-end="url(#arr)"/>
+<line x1="535" y1="166" x2="535" y2="156" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+<rect x="656" y="68" width="126" height="64" rx="7" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.25"/>
+<text x="719.0" y="89.0" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#065f46">串阻 + ESD</text>
+<text x="719.0" y="106.0" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10" fill="#475569">RN1–RN4 100 Ω</text>
+<text x="719.0" y="122.0" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="9.8" fill="#64748b">D2–D5 TPD4S010</text>
+<rect x="804" y="68" width="128" height="64" rx="7" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.25"/>
+<text x="868.0" y="89.0" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#065f46">目标接口</text>
+<text x="868.0" y="106.0" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10" fill="#475569">J2 双串口 / SWD</text>
+<text x="868.0" y="122.0" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="9.8" fill="#64748b">J3/J4 8×GPIO</text>
+<rect x="656" y="144" width="126" height="64" rx="7" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.25"/>
+<text x="719.0" y="165.0" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#5b21b6">状态指示</text>
+<text x="719.0" y="182.0" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10" fill="#475569">PWR + WS2812B</text>
+<text x="719.0" y="198.0" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="9.8" fill="#64748b">4× UART LED</text>
+<rect x="804" y="144" width="128" height="64" rx="7" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.25"/>
+<text x="868.0" y="165.0" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">J6 背面触点</text>
+<text x="868.0" y="182.0" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="9.5" fill="#475569">SWD + USART3</text>
+<text x="868.0" y="198.0" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="9.5" fill="#64748b">2×3 · 1.27 mm</text>
+<line x1="622" y1="98" x2="654" y2="98" stroke="#065f46" stroke-width="1.4" marker-end="url(#arr)"/>
+<line x1="782" y1="98" x2="802" y2="98" stroke="#065f46" stroke-width="1.4" marker-end="url(#arr)"/>
+<polyline points="622,134 638,134 638,176 654,176" fill="none" stroke="#64748b" stroke-width="1.1" marker-end="url(#arr)"/>
+<rect x="28" y="222" width="904" height="104" rx="8" fill="#fffdf5" stroke="#fde68a" stroke-width="1"/>
+<text x="44" y="242" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#92400e">供电与双路独立限流拓扑</text>
+<text x="916" y="242" text-anchor="end" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="10.5" fill="#b45309">PC9 / PD9 软件使能 · 复位默认关闭 · 目标仅取一路</text>
+<rect x="44" y="266" width="108" height="40" rx="7" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.25"/>
+<text x="98.0" y="290.0" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#92400e">VBUS 5 V</text>
+<rect x="200" y="252" width="232" height="30" rx="7" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.25"/>
+<text x="316.0" y="271.0" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#92400e">U4 SGM2593D · 24 kΩ ≈ 292 mA</text>
+<rect x="474" y="255" width="96" height="24" rx="5" fill="#fffbeb" stroke="#fcd34d" stroke-width="1"/><text x="522.0" y="270.8" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" font-weight="600" fill="#92400e">J2.2 · 5V</text>
+<rect x="200" y="288" width="178" height="30" rx="7" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.25"/>
+<text x="289.0" y="307.0" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#92400e">U3 BCT2057 → +3V3</text>
+<rect x="426" y="288" width="244" height="30" rx="7" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.25"/>
+<text x="548.0" y="307.0" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#92400e">U5 SGM2593D · 47 kΩ ≈ 151 mA</text>
+<rect x="712" y="291" width="102" height="24" rx="5" fill="#fffbeb" stroke="#fcd34d" stroke-width="1"/><text x="763.0" y="306.8" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" font-weight="600" fill="#92400e">J2.6 · 3V3</text>
+<rect x="826" y="291" width="90" height="24" rx="5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/><text x="871.0" y="306.7" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="10.2" font-weight="600" fill="#0f172a">板内 +3V3</text>
+<line x1="84" y1="146" x2="84" y2="264" stroke="#b45309" stroke-width="1.4" marker-end="url(#arr-a)"/>
+<polyline points="152,286 174,286 174,267 198,267" fill="none" stroke="#b45309" stroke-width="1.3" marker-end="url(#arr-a)"/>
+<polyline points="174,286 174,303 198,303" fill="none" stroke="#b45309" stroke-width="1.3" marker-end="url(#arr-a)"/>
+<line x1="432" y1="267" x2="472" y2="267" stroke="#b45309" stroke-width="1.3" marker-end="url(#arr-a)"/>
+<line x1="378" y1="303" x2="424" y2="303" stroke="#b45309" stroke-width="1.3" marker-end="url(#arr-a)"/>
+<line x1="670" y1="303" x2="710" y2="303" stroke="#b45309" stroke-width="1.3" marker-end="url(#arr-a)"/>
+<polyline points="396,303 396,284 871,284 871,289" fill="none" stroke="#94a3b8" stroke-width="1.0" stroke-dasharray="3,2"/>
+<line x1="28" y1="340" x2="932" y2="340" stroke="#e2e8f0" stroke-width="1"/>
+<text x="28" y="362" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="13" font-weight="700" fill="#0f172a">四层板叠层结构（1.6 mm · 对应 JLC04161H-7628）</text>
+<rect x="660" y="346" width="272" height="22" rx="5" fill="#fffbeb" stroke="#fcd34d" stroke-width="1"/><text x="796.0" y="360.8" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="10.5" font-weight="600" fill="#92400e">U6 盘中孔 VIPPO · 3×3 树脂塞孔盖帽</text>
+<rect x="28" y="380" width="112" height="20" rx="3" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
+<text x="84" y="394" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" font-weight="700" fill="#d97706">L1  F.Cu</text>
+<text x="150" y="394" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10" fill="#64748b">1 oz (35 µm)</text>
+<rect x="258" y="383" width="170" height="14" rx="2" fill="#d97706" opacity="0.82"/>
+<text x="442" y="394" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="11" fill="#334155">正面信号 · MCU / USB-C / 状态灯 · USB 正面段参考 L2</text>
+<rect x="28" y="408" width="112" height="20" rx="3" fill="#ccfbf1" stroke="#0f766e" stroke-width="1"/>
+<text x="84" y="422" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" font-weight="700" fill="#0f766e">L2  In1.Cu</text>
+<text x="150" y="422" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10" fill="#64748b">0.5 oz (17 µm)</text>
+<rect x="258" y="411" width="170" height="14" rx="2" fill="#0f766e" opacity="0.82"/>
+<text x="442" y="422" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="11" fill="#334155">完整连续 GND 平面（零信号线，USB / 晶振主参考地）</text>
+<rect x="28" y="436" width="112" height="20" rx="3" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1"/>
+<text x="84" y="450" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" font-weight="700" fill="#1d4ed8">L3  In2.Cu</text>
+<text x="150" y="450" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10" fill="#64748b">0.5 oz (17 µm)</text>
+<rect x="258" y="439" width="170" height="14" rx="2" fill="#1d4ed8" opacity="0.82"/>
+<text x="442" y="450" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="11" fill="#334155">+3V3 电源 + 背面 USB / REF24 局部参考地平面</text>
+<rect x="28" y="464" width="112" height="20" rx="3" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
+<text x="84" y="478" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" font-weight="700" fill="#d97706">L4  B.Cu</text>
+<text x="150" y="478" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10" fill="#64748b">1 oz (35 µm)</text>
+<rect x="258" y="467" width="170" height="14" rx="2" fill="#d97706" opacity="0.82"/>
+<text x="442" y="478" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="11" fill="#334155">背面信号 · USB3300 / W25Q64 / 限流开关 + 沉金横标开窗</text>
+<text x="343" y="406.5" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="8.5" fill="#64748b">PP 0.21 mm</text>
+<text x="343" y="434.5" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="8.5" fill="#64748b">Core 1.07 mm</text>
+<text x="343" y="462.5" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="8.5" fill="#64748b">PP 0.21 mm</text>
+</svg>

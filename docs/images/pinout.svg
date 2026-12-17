@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" width="960" height="480">
+<rect x="1" y="1" width="958" height="478" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+<text x="28" y="36" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#0f172a">ailink v1.0 引脚与接口速查</text>
+<text x="932" y="35" text-anchor="end" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="12" fill="#64748b">38 × 20 mm · 信号固定 3.3 V · 15 路目标脚均经 100 Ω + ESD 保护</text>
+<line x1="28" y1="50" x2="932" y2="50" stroke="#e2e8f0" stroke-width="1"/>
+<rect x="110" y="146" width="330" height="174" rx="14" fill="#f8fafc" stroke="#334155" stroke-width="1.6"/>
+<rect x="88" y="196" width="58" height="74" rx="4" fill="#e2e8f0" stroke="#475569" stroke-width="1.3"/>
+<text x="117" y="237" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" font-weight="700" fill="#334155">USB-C</text>
+<circle cx="136" cy="168" r="4.5" fill="#10b981" stroke="#065f46" stroke-width="0.8"/>
+<text x="147" y="172" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10" fill="#475569">PWR</text>
+<rect x="131" y="293" width="10" height="10" rx="2" fill="#8b5cf6" stroke="#5b21b6" stroke-width="0.8"/>
+<text x="147" y="302" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10" fill="#475569">STATUS</text>
+<rect x="196" y="190" width="110" height="86" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1.2"/>
+<circle cx="206" cy="266" r="2.5" fill="#64748b"/>
+<text x="251.0" y="226" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="11" font-weight="700" fill="#0f172a">STM32F446</text>
+<text x="251.0" y="243" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="9.5" fill="#64748b">VCT6 · LQFP100</text>
+<text x="251.0" y="260" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="9.5" fill="#94a3b8">38 × 20 mm</text>
+<text x="30" y="92" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#5b21b6">J3 上边</text>
+<text x="30" y="108" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="10" fill="#64748b">2.54 mm DNP</text>
+<rect x="320" y="153" width="12" height="12" rx="1.5" fill="#fef3c7" stroke="#b45309" stroke-width="1.3"/>
+<circle cx="326" cy="159" r="2.3" fill="#ffffff"/>
+<polyline points="326,153 326,134 160,134 160,118" fill="none" stroke="#c4b5fd" stroke-width="1.1"/>
+<rect x="122" y="64" width="76" height="54" rx="5" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1"/>
+<text x="160" y="80" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="11" font-weight="700" fill="#5b21b6">G4</text>
+<text x="160" y="95" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10" fill="#334155">PC4</text>
+<text x="160" y="110" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="9.5" fill="#64748b">ADC12_IN14</text>
+<circle cx="354" cy="159" r="6" fill="#fef3c7" stroke="#b45309" stroke-width="1.3"/>
+<circle cx="354" cy="159" r="2.3" fill="#ffffff"/>
+<polyline points="354,153 354,134 244,134 244,118" fill="none" stroke="#c4b5fd" stroke-width="1.1"/>
+<rect x="206" y="64" width="76" height="54" rx="5" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1"/>
+<text x="244" y="80" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="11" font-weight="700" fill="#5b21b6">G5</text>
+<text x="244" y="95" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10" fill="#334155">PC5</text>
+<text x="244" y="110" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="9.5" fill="#64748b">ADC12_IN15</text>
+<circle cx="382" cy="159" r="6" fill="#fef3c7" stroke="#b45309" stroke-width="1.3"/>
+<circle cx="382" cy="159" r="2.3" fill="#ffffff"/>
+<polyline points="382,153 382,134 328,134 328,118" fill="none" stroke="#c4b5fd" stroke-width="1.1"/>
+<rect x="290" y="64" width="76" height="54" rx="5" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1"/>
+<text x="328" y="80" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="11" font-weight="700" fill="#5b21b6">G6</text>
+<text x="328" y="95" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10" fill="#334155">PE11</text>
+<text x="328" y="110" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="9.5" fill="#64748b">GPIO</text>
+<circle cx="410" cy="159" r="6" fill="#fef3c7" stroke="#b45309" stroke-width="1.3"/>
+<circle cx="410" cy="159" r="2.3" fill="#ffffff"/>
+<polyline points="410,153 410,134 412,134 412,118" fill="none" stroke="#c4b5fd" stroke-width="1.1"/>
+<rect x="374" y="64" width="76" height="54" rx="5" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1"/>
+<text x="412" y="80" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="11" font-weight="700" fill="#5b21b6">G7</text>
+<text x="412" y="95" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10" fill="#334155">PE12</text>
+<text x="412" y="110" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="9.5" fill="#64748b">GPIO</text>
+<text x="30" y="366" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#5b21b6">J4 下边</text>
+<text x="30" y="382" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="10" fill="#64748b">2.54 mm DNP</text>
+<rect x="320" y="301" width="12" height="12" rx="1.5" fill="#fef3c7" stroke="#b45309" stroke-width="1.3"/>
+<circle cx="326" cy="307" r="2.3" fill="#ffffff"/>
+<polyline points="326,313 326,332 160,332 160,342" fill="none" stroke="#c4b5fd" stroke-width="1.1"/>
+<rect x="122" y="342" width="76" height="54" rx="5" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1"/>
+<text x="160" y="358" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="11" font-weight="700" fill="#5b21b6">G0</text>
+<text x="160" y="373" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10" fill="#334155">PB6</text>
+<text x="160" y="388" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="9.5" fill="#64748b">I2C1_SCL</text>
+<circle cx="354" cy="307" r="6" fill="#fef3c7" stroke="#b45309" stroke-width="1.3"/>
+<circle cx="354" cy="307" r="2.3" fill="#ffffff"/>
+<polyline points="354,313 354,332 244,332 244,342" fill="none" stroke="#c4b5fd" stroke-width="1.1"/>
+<rect x="206" y="342" width="76" height="54" rx="5" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1"/>
+<text x="244" y="358" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="11" font-weight="700" fill="#5b21b6">G1</text>
+<text x="244" y="373" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10" fill="#334155">PB7</text>
+<text x="244" y="388" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="9.5" fill="#64748b">I2C1_SDA</text>
+<circle cx="382" cy="307" r="6" fill="#fef3c7" stroke="#b45309" stroke-width="1.3"/>
+<circle cx="382" cy="307" r="2.3" fill="#ffffff"/>
+<polyline points="382,313 382,332 328,332 328,342" fill="none" stroke="#c4b5fd" stroke-width="1.1"/>
+<rect x="290" y="342" width="76" height="54" rx="5" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1"/>
+<text x="328" y="358" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="11" font-weight="700" fill="#5b21b6">G2</text>
+<text x="328" y="373" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10" fill="#334155">PA1</text>
+<text x="328" y="388" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="9.5" fill="#64748b">GPIO</text>
+<circle cx="410" cy="307" r="6" fill="#fef3c7" stroke="#b45309" stroke-width="1.3"/>
+<circle cx="410" cy="307" r="2.3" fill="#ffffff"/>
+<polyline points="410,313 410,332 412,332 412,342" fill="none" stroke="#c4b5fd" stroke-width="1.1"/>
+<rect x="374" y="342" width="76" height="54" rx="5" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1"/>
+<text x="412" y="358" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="11" font-weight="700" fill="#5b21b6">G3</text>
+<text x="412" y="373" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10" fill="#334155">PA0</text>
+<text x="412" y="388" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="9.5" fill="#64748b">ADC_IN0</text>
+<rect x="440" y="158" width="14" height="150" rx="2" fill="#334155"/>
+<rect x="418" y="166.5" width="22" height="9" rx="1.5" fill="#fde68a" stroke="#b45309" stroke-width="0.9"/>
+<rect x="454" y="168.5" width="26" height="5" rx="1" fill="#eab308"/>
+<line x1="482" y1="171" x2="508" y2="171" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3,2"/>
+<rect x="418" y="191.5" width="22" height="9" rx="1.5" fill="#fde68a" stroke="#b45309" stroke-width="0.9"/>
+<rect x="454" y="193.5" width="26" height="5" rx="1" fill="#eab308"/>
+<line x1="482" y1="196" x2="508" y2="196" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3,2"/>
+<rect x="418" y="216.5" width="22" height="9" rx="1.5" fill="#fde68a" stroke="#b45309" stroke-width="0.9"/>
+<rect x="454" y="218.5" width="26" height="5" rx="1" fill="#eab308"/>
+<line x1="482" y1="221" x2="508" y2="221" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3,2"/>
+<rect x="418" y="241.5" width="22" height="9" rx="1.5" fill="#fde68a" stroke="#b45309" stroke-width="0.9"/>
+<rect x="454" y="243.5" width="26" height="5" rx="1" fill="#eab308"/>
+<line x1="482" y1="246" x2="508" y2="246" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3,2"/>
+<rect x="418" y="266.5" width="22" height="9" rx="1.5" fill="#fde68a" stroke="#b45309" stroke-width="0.9"/>
+<rect x="454" y="268.5" width="26" height="5" rx="1" fill="#eab308"/>
+<line x1="482" y1="271" x2="508" y2="271" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3,2"/>
+<rect x="418" y="291.5" width="22" height="9" rx="1.5" fill="#fde68a" stroke="#b45309" stroke-width="0.9"/>
+<rect x="454" y="293.5" width="26" height="5" rx="1" fill="#eab308"/>
+<line x1="482" y1="296" x2="508" y2="296" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3,2"/>
+<text x="514" y="138" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#0f172a">J2 正面奇数针 (Front)</text>
+<text x="728" y="138" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#0f172a">J2 背面偶数针 (Back)</text>
+<text x="932" y="138" text-anchor="end" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="10.5" fill="#64748b">2×6 · 2.54 mm</text>
+<text x="524" y="175" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" font-weight="700" fill="#64748b">1</text>
+<rect x="538" y="161" width="52" height="20" rx="5" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1"/><text x="564.0" y="175.0" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="11" font-weight="600" fill="#065f46">TX2</text>
+<text x="598" y="175" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" fill="#475569">PA9 · CDC1</text>
+<line x1="716" y1="160" x2="716" y2="182" stroke="#e2e8f0" stroke-width="1"/>
+<text x="736" y="175" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" font-weight="700" fill="#64748b">2</text>
+<rect x="750" y="161" width="52" height="20" rx="5" fill="#fffbeb" stroke="#fcd34d" stroke-width="1"/><text x="776.0" y="175.0" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="11" font-weight="600" fill="#92400e">5V</text>
+<text x="810" y="175" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" fill="#475569">限流 ~292 mA</text>
+<text x="524" y="200" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" font-weight="700" fill="#64748b">3</text>
+<rect x="538" y="186" width="52" height="20" rx="5" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1"/><text x="564.0" y="200.0" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="11" font-weight="600" fill="#065f46">RX2</text>
+<text x="598" y="200" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" fill="#475569">PA10 · CDC1</text>
+<line x1="716" y1="185" x2="716" y2="207" stroke="#e2e8f0" stroke-width="1"/>
+<text x="736" y="200" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" font-weight="700" fill="#64748b">4</text>
+<rect x="750" y="186" width="52" height="20" rx="5" fill="#eff6ff" stroke="#93c5fd" stroke-width="1"/><text x="776.0" y="200.0" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="11" font-weight="600" fill="#1e40af">nRST</text>
+<text x="810" y="200" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" fill="#475569">PA6 · 开漏</text>
+<text x="524" y="225" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" font-weight="700" fill="#64748b">5</text>
+<rect x="538" y="211" width="52" height="20" rx="5" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="564.0" y="225.0" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="11" font-weight="600" fill="#334155">GND</text>
+<text x="598" y="225" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" fill="#475569">公共地</text>
+<line x1="716" y1="210" x2="716" y2="232" stroke="#e2e8f0" stroke-width="1"/>
+<text x="736" y="225" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" font-weight="700" fill="#64748b">6</text>
+<rect x="750" y="211" width="52" height="20" rx="5" fill="#fffbeb" stroke="#fcd34d" stroke-width="1"/><text x="776.0" y="225.0" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="11" font-weight="600" fill="#92400e">3V3</text>
+<text x="810" y="225" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" fill="#475569">限流 ~151 mA</text>
+<text x="524" y="250" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" font-weight="700" fill="#64748b">7</text>
+<rect x="538" y="236" width="52" height="20" rx="5" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1"/><text x="564.0" y="250.0" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="11" font-weight="600" fill="#065f46">TX1</text>
+<text x="598" y="250" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" fill="#475569">PC6 · CDC0</text>
+<line x1="716" y1="235" x2="716" y2="257" stroke="#e2e8f0" stroke-width="1"/>
+<text x="736" y="250" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" font-weight="700" fill="#64748b">8</text>
+<rect x="750" y="236" width="52" height="20" rx="5" fill="#eff6ff" stroke="#93c5fd" stroke-width="1"/><text x="776.0" y="250.0" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="11" font-weight="600" fill="#1e40af">CLK</text>
+<text x="810" y="250" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" fill="#475569">PA4 · SWCLK</text>
+<text x="524" y="275" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" font-weight="700" fill="#64748b">9</text>
+<rect x="538" y="261" width="52" height="20" rx="5" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1"/><text x="564.0" y="275.0" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="11" font-weight="600" fill="#065f46">RX1</text>
+<text x="598" y="275" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" fill="#475569">PC7 · CDC0</text>
+<line x1="716" y1="260" x2="716" y2="282" stroke="#e2e8f0" stroke-width="1"/>
+<text x="736" y="275" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" font-weight="700" fill="#64748b">10</text>
+<rect x="750" y="261" width="52" height="20" rx="5" fill="#eff6ff" stroke="#93c5fd" stroke-width="1"/><text x="776.0" y="275.0" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="11" font-weight="600" fill="#1e40af">DIO</text>
+<text x="810" y="275" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" fill="#475569">PA7 · SWDIO</text>
+<text x="524" y="300" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" font-weight="700" fill="#64748b">11</text>
+<rect x="538" y="286" width="52" height="20" rx="5" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="564.0" y="300.0" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="11" font-weight="600" fill="#334155">GND</text>
+<text x="598" y="300" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" fill="#475569">公共地</text>
+<line x1="716" y1="285" x2="716" y2="307" stroke="#e2e8f0" stroke-width="1"/>
+<text x="736" y="300" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" font-weight="700" fill="#64748b">12</text>
+<rect x="750" y="286" width="52" height="20" rx="5" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><text x="776.0" y="300.0" text-anchor="middle" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="11" font-weight="600" fill="#334155">GND</text>
+<text x="810" y="300" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.5" fill="#475569">公共地</text>
+<rect x="512" y="330" width="420" height="66" rx="6" fill="#fffbeb" stroke="#fde68a" stroke-width="1"/>
+<text x="526" y="350" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#92400e">供电与电平约束</text>
+<text x="526" y="369" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="10.8" fill="#78350f">两路限流开关由 PC9(5V) / PD9(3V3) 独立使能，复位默认关闭；</text>
+<text x="526" y="386" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="10.8" fill="#78350f">仅允许目标取一路，自供电目标两电源针均不接，禁止反灌。</text>
+<line x1="28" y1="416" x2="932" y2="416" stroke="#e2e8f0" stroke-width="1"/>
+<text x="28" y="440" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#334155">背面探针触点（1.27 mm 无器件）</text>
+<text x="224" y="440" font-family="DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace" font-size="10.8" fill="#475569">J6 (2×3): 1=3V3参考 · 2=GND · 3=SWCLK · 4=TX(PC10) · 5=SWDIO · 6=RX(PC11)</text>
+</svg>
