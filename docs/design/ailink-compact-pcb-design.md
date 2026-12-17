@@ -18,9 +18,9 @@ U4、U5 分列背面四根 UART 走线两侧，ILIM 同面直达各自的设定�
 
 ## 3D 外观评审
 
-在主 PCB 编辑器按 `Alt+3` 即可查看断电装配，无需 Blender。U1 使用 KiCad 标准 LQFP100 实体；RET6 的 64 脚顶标和外观渲染不适用于本候选。D9、四颗 UART 灯及 Y1 使用项目模型，[建模脚本](../../scripts/gen_appearance_models.py)列出尺寸图来源。Y1 的陶瓷与金属分层比例是外观估算，不用于限高核验。D8 使用 WS2812B-2020-V6 的 2.2 × 2.0 × 0.84 mm 示意模型；装配方向看焊盘编号及原厂顶视图，不以透镜外观为准。
+在主 PCB 编辑器按 `Alt+3` 即可查看断电装配。U1 使用 KiCad 标准 LQFP100 实体；D9、四颗 UART 灯及 Y1 使用项目模型，[建模脚本](../../scripts/gen_appearance_models.py)列出尺寸图来源（Y1 陶瓷与金属分层比例为外观估算，不用于限高核验）。D8 使用 WS2812B-2020-V6 的 2.2 × 2.0 × 0.84 mm 示意模型，装配方向以焊盘编号及原厂顶视图为准。
 
-从仓库根目录运行 `blender -b --python-exit-code 1 -P scripts/render_product.py -- hardware/ailink.kicad_pcb outputs/product-3d`（需 `rsvg-convert`），生成正反面、通信活动图及 U1/Y1 特写。追加 `--save-blend` 可保存含顶标贴图的可编辑场景。活动图展示 PWR/STATUS 绿、TX 橙、RX 绿，不代表实测亮度或固件已工作。此渲染不回写 PCB，不用于制具验收。
+批量导出高清 3D 静态评审图可运行 `python3 scripts/render_assembly.py hardware/ailink.kicad_pcb outputs/renders`。此渲染不回写 PCB，不用于制具验收。
 
 ## USB、时钟和地参考
 
